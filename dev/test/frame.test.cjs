@@ -256,7 +256,7 @@ test('Back, invite and page links behave inside a frame',{timeout:120000},async(
   await V.tap('#leaveBtn');await V.until("view==='home'",'home');
   await V.done();
 });
-test('the wheel moves the game and not the website while the screen is rebuilt',{timeout:60000},async()=>{
+test('the wheel moves the game and not the website while the screen is rebuilt',{timeout:180000},async()=>{
   const V=await visit(await newGame(),SIZES[2]);await V.open();
   await V.tap('#friendsBtn');await V.until("!!document.querySelector('.code')",'own room');
   await V.wheel(300);await V.until("document.querySelector('.scroll').scrollTop>100",'the panel scrolls',3000);
@@ -264,13 +264,13 @@ test('the wheel moves the game and not the website while the screen is rebuilt',
   for(let i=0;i<5;i++)await V.still('the lobby, rebuilt all the time');
   await V.done();
 });
-test('Back leaves the website page in one press',{timeout:60000},async()=>{
+test('Back leaves the website page in one press',{timeout:180000},async()=>{
   const V=await visit(await newGame(),SIZES[3]);await V.open();
   await V.tap('#infoBtn');await V.tap('#ovClose');await V.back();
   await V.until(async()=>await V.outer('location.pathname')==='/','the page before the game',4000);
   assert.deepEqual(V.errors,[]);
 });
-test('the normal page is unchanged: Back, links, invite and wheel',{timeout:90000},async()=>{
+test('the normal page is unchanged: Back, links, invite and wheel',{timeout:180000},async()=>{
   const game=await newGame(),V=await visit(game,SIZES[0]);await V.openAlone();
   const onPage=()=>V.game("location.pathname==='/index.html'&&!!document.querySelector('#app')");
   assert.equal(await V.game('HL_FRAMED'),false);

@@ -13,7 +13,7 @@ check(){
   if [ $rc -eq 0 ] && grep -qE "$want" <<<"$out"; then echo "PASS $name"; return 0; fi
   [ $rc -eq 124 ] && why="FAIL $name: timeout after ${secs}s" || why="FAIL $name (exit $rc)"
   # name every failed test, even above the last lines. One print, so side-by-side checks do not mix
-  printf '%s\n%s\n' "$why" "$(grep -E '^not ok' <<<"$out"; grep -vE '^ *$' <<<"$out" | tail -n 25)"; BAD=1; return 1
+  printf '%s\n%s\n' "$why" "$(grep -E '^ *not ok' <<<"$out"; grep -vE '^ *$' <<<"$out" | tail -n 25)"; BAD=1; return 1
 }
 # par: the same as check, but side by side, HL_JOBS at a time. settle waits for them all, finish also exits.
 PIDS=()

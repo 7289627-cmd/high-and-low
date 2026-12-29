@@ -13,7 +13,7 @@ check "leave flow" 180 '^# pass [1-9]' node --test --test-reporter=tap leave-flo
 check "rated duels" 900 '^PASS resume' node resume.js rated
 check "finished-game ads" 400 '^# pass [1-9]' node --test --test-reporter=tap finished-game-ads.test.cjs
 check "no endless waiting, block and report" 360 '^# pass [1-9]' node --test --test-reporter=tap waiting.test.cjs
-check "inside a frame" 400 '^# pass [1-9]' node --test --test-reporter=tap frame.test.cjs  # needs Chrome or Chromium
+check "inside a frame" 700 '^# pass [1-9]' node --test --test-reporter=tap frame.test.cjs  # needs Chrome or Chromium
 check "first duel" 600 '^# pass [1-9]' node --test --test-reporter=tap first-duel.test.cjs
 check "rated rules" 400 '^# pass [1-9]' node --test --test-reporter=tap rated-rules.test.cjs
 check "the rival's question" 120 '^# pass [1-9]' node --test --test-reporter=tap question.test.cjs

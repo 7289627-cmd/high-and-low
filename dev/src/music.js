@@ -20,7 +20,9 @@ const MUSIC={
     }catch(e){}
   },
   // leaving the menu tune is a hard cut (it stops the moment Play is pressed); every other change crossfades
-  set(name){if(MUSIC.want===name)return;const was=MUSIC.want;MUSIC.want=name;if(was==='home')MUSIC.cut('home');MUSIC.sync()},
+  set(name){if(MUSIC.want===name)return;const was=MUSIC.want;MUSIC.want=name;if(was==='home'){MUSIC.cut('home');MUSIC.halt('home')}MUSIC.sync()},
+  // the menu tune still on its way when Play is pressed (often that is the very first tap): stop it, or it holds up everything a starting duel needs. It is fetched again behind the game's own tune.
+  halt(name){const t=MUSIC.T[name];if(t&&t.loading&&t.ac){const a=t.ac;t.ac=t.loading=null;t.late=true;try{a.abort()}catch(e){}}},
   cut(name){
     try{const t=MUSIC.T[name];if(!t||!t.node)return;const c=SFX.ctx,now=c.currentTime,s=t.node;
       t.g.gain.cancelScheduledValues(now);t.g.gain.setValueAtTime(MUSIC.level(t,now),now);t.g.gain.linearRampToValueAtTime(0,now+0.03);
@@ -46,12 +48,16 @@ const MUSIC={
     if(t.failed&&t.tries<3&&Date.now()-t.failAt>20000)t.failed=false; // retry later (network blips)
     if(t.buf||t.loading||t.failed)return t;
     const c=SFX.ctx;let list=MUSIC.src[name];if(!Array.isArray(list))list=[list];
+    const ac=t.ac=typeof AbortController==='function'?new AbortController():null,gone=()=>t.ac!==ac;t.late=false;
     const tryOne=i=>{
+      if(gone())return;
       if(i>=list.length){t.failed=true;t.tries++;t.failAt=Date.now();t.loading=null;return}
-      fetch(list[i]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>{
+      fetch(list[i],ac?{signal:ac.signal}:undefined).then(r=>SFX.readAsset(r,list[i])).then(ab=>new Promise((res,rej)=>{
         const p=c.decodeAudioData(ab,res,rej);if(p&&p.catch)p.catch(rej);
       })).then(b=>{
+        if(gone())return;
         t.buf=b;t.reg=MUSIC.region(b);t.loading=null;t.url=list[i];MUSIC.sync();
+        for(const k in MUSIC.T)if(MUSIC.T[k].late)MUSIC.load(k);
       }).catch(()=>tryOne(i+1));
     };
     t.loading=true;tryOne(0);
@@ -139,9 +145,12 @@ const MUSIC={
 };
 (function(){
   const go=()=>{
-    ['pointerdown','touchend','keydown'].forEach(t=>document.removeEventListener(t,go,true));
     // run after sound.js has created SFX.ctx for this same gesture
-    MUSIC.init();if(!MUSIC.ok)setTimeout(()=>MUSIC.init(),0);
+    const tryStart=()=>{
+      MUSIC.init();
+      if(MUSIC.ok)['pointerdown','touchend','keydown'].forEach(t=>document.removeEventListener(t,go,true));
+    };
+    tryStart();if(!MUSIC.ok)setTimeout(tryStart,0);
   };
   ['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,go,{capture:true,passive:true}));
   document.addEventListener('visibilitychange',()=>MUSIC.sync());

@@ -1,5 +1,6 @@
 const {JSDOM}=require('jsdom');const act=require('./act.js');const fs=require('fs');
-let html=fs.readFileSync('/home/claude/hl/site/index.html','utf8');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+let html=fs.readFileSync(SITE+'/index.html','utf8');
 html=html.replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 const hub={};
 function makeFakeClient(){
@@ -26,8 +27,8 @@ function phone(name){
 }
 const A=phone('a'),B=phone('b'),C=phone('c');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const fail=m=>{console.log('FAIL leave: '+m);process.exit(0)};
-const tapLeave=async P=>{P.$('#leaveBtn').click();await wait(100);P.$('#leaveBtn').click();await wait(100)};
+const fail=m=>{console.log('FAIL leave: '+m);process.exit(1)};
+const tapLeave=async P=>{P.$('#leaveBtn').click();P.$('#quitBtn')?.click();await wait(100)};
 const join=async(P,n,code)=>{P.$('#nameIn').value=n;P.$('#nameIn').dispatchEvent(new P.Event('input'));P.$('#codeIn').value=code;P.$('#codeIn').dispatchEvent(new P.Event('input'));P.$('#joinBtn').click();await wait(500)};
 const names=()=>A.eval('G.players.map(p=>p.name).join(",")');
 (async()=>{
@@ -47,7 +48,7 @@ const names=()=>A.eval('G.players.map(p=>p.name).join(",")');
   console.error('rejoin ok');
   // 2) Leave mid-game: a hidden easy bot takes over and the game goes on
   A.$('[data-max="10000"]').click();await wait(100);
-  A.$('#startBtn').click();await wait(400);
+  A.$('#startBtn').click();await act.pads(A,B,C);
   for(const P of [A,B,C]){for(const k of '4321')P.$('.key[data-k="'+k+'"]').click();P.$('#lockBtn').click()}
   for(let i=0;i<100&&!(A.eval('G.phase')==='play'&&A.eval('G.stage')==='await');i++)await wait(200);
   if(A.eval('G.phase')!=='play')fail('game did not start '+A.eval('JSON.stringify([G.phase,G.stage,G.players.map(p=>[p.name,p.a,(getPres(p.pid)||{}).ready===G.gid])])')+' APEERS:'+A.eval('JSON.stringify([...peerMap.entries()].map(([k,v])=>[k.slice(0,6),v.pres.name,v.pres.ready,v.pres.gone,v.pres.code]))')+' UPD:'+B.eval('(()=>{try{update();return "ok"}catch(e){return String(e.stack).slice(0,300)}})()')+' BNET:'+B.eval('JSON.stringify([!!R,R&&R.connected&&R.connected(),[...peerMap.values()].map(v=>[v.pres.name,v.pres.role,v.pres.gone,!!v.pres.game])])')+' ERR:'+JSON.stringify([A.errs,B.errs,C.errs]).slice(0,300)+' B:'+B.eval('JSON.stringify([view,!!mySecret,myPres.ready,G&&G.gid,G&&G.phase])')+' C:'+C.eval('JSON.stringify([view,!!mySecret,!!G,G&&G.phase,myPres.ready])')+C.$('#app').textContent.slice(0,80));

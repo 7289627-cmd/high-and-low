@@ -16,7 +16,7 @@ function haptic(kind){
   return false;
 }
 /* Seconds into a death scene when the first impact lands (first cue that is an impact sound, else the first cue, else 0.9). */
-const HAPTIC_IMPACT=/^(k_clang|k_slam|k_crack|k_explode|k_popbang|k_crunch|k_eat1|k_gloop2|d_piano|d_slam|anvil|anvil2|zap|chomp|melt|pop|bonk)$/;
+const HAPTIC_IMPACT=/^(k_clang|k_slam|k_crack|k_explode|k_popbang|k_crunch|k_eat1|k_gloop2|k_whump|k_frost|k_plonk|d_piano|d_slam|anvil|anvil2|zap|chomp|melt|pop|bonk)$/;
 function hapticImpactAt(kind){
   try{
     const d=window.DEATH_SFX&&window.DEATH_SFX[kind];

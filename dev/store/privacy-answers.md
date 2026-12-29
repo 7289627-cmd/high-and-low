@@ -8,7 +8,7 @@ Both forms must match what the code really does, and Google does not check them 
 
 Read from `src/track.js`, `src/net-supabase.js`, `src/main.js`, `src/rating.js`, `src/powers.js`, `src/ads.js`, `supabase/events.sql`.
 
-A. Play statistics, `POST {supabase}/rest/v1/events`, one row per event:
+A. Play statistics, **Android app and website only**. iPhone builds switch them off (`DISABLE_GAMEPLAY_TELEMETRY` in `app/scripts/ads-build-config.py`). `POST {supabase}/rest/v1/events`, one row per event:
 - Fields: `ev` (event name), `sid` (random 12 character id made on first run and kept in local storage as `hl-sid`), `props` (small JSON, includes `v:1`).
 - Events and props sent by the client:
 
@@ -16,18 +16,19 @@ A. Play statistics, `POST {supabase}/rest/v1/events`, one row per event:
 |---|---|
 | open | inv (opened via invite link 0/1), wide (screen width 820 or more), app (native wrapper present) |
 | play_tap | max (range chosen) |
-| host, join, practice, again, noads | none |
+| host, join, practice, again | none |
 | game_start | kind (play / friends / practice), max, n (players), bots (count) |
 | game_end | kind, secs, won (0/1), n, bots |
 | leave | kind, secs |
 | power | k (power type) |
 | rated | won, elo (rating after the game) |
-| ad | t:'inter' |
+| ad | t: inter or reward, s: show, close or fail |
+| report | k (open or friends game), hb (computer player), n (players), nm (shown name) |
 
 - No nickname, no room code, no free text, no location, no contacts (matches `src/track.js` header and `site/privacy.html`).
 - The server also sees the connection IP address and request headers (normal for any server). Whether Supabase stores IPs for the REST API is [UNVERIFIED]; check the project's log settings.
 - `events.sql` allows only inserts for the anon role. The owner reads rows in the Supabase dashboard.
-- Retention: no delete job exists in `supabase/events.sql`. Rows stay forever today. [DECISION] add a 90 day delete job (see section 5, it unlocks Google's "auto deleted within 90 days" badge claim).
+- Retention: no delete job exists in `supabase/events.sql`. Rows stay until somebody deletes them; `events_v2.sql` has a ready line for old rows at the end. The privacy page shows a player their `sid` and opens a mail with it, so a request can be carried out: `delete from public.events where sid = '...'`.
 
 B. Realtime rooms (Supabase Realtime broadcast and presence, `src/net-supabase.js`, `src/main.js`):
 - Sent to the other players in a room, via Supabase: nickname (max 12 chars), color and hat, a random player id (`PID`, `p` plus 8 characters, kept in local storage `hl-pid`), rating (`el`), coin count (`co`, only in friends rooms), moves, taunt emoji index, ready state.
@@ -35,13 +36,19 @@ B. Realtime rooms (Supabase Realtime broadcast and presence, `src/net-supabase.j
 - Rooms are not stored after they end (`site/privacy.html`). Presence state exists on the server only while connected [GUESS, standard Supabase Realtime behaviour].
 - Public Play uses the shared channel `hl-queue-v1`, so strangers see each other's nickname and rating.
 
-C. Stored only on the device (never sent as a profile): nickname, look, wins, coins, rating, hat unlocks, sound setting, `hl-noads` flag. Local only data needs no disclosure (Apple: "data processed only on device ... doesn't need disclosure", [VERIFIED] Apple page above).
+C. Stored only on the device (never sent as a profile): nickname, look, wins, coins, rating, hat unlocks, sound setting, and in the apps that the Terms were agreed to (`hl-terms`, no date, no text). Local only data needs no disclosure (Apple: "data processed only on device ... doesn't need disclosure", [VERIFIED] Apple page above).
 
-D. Ads (app builds only): `src/ads.js` calls `window.HLNative.showInterstitial()`. The native wrapper will include the Google Mobile Ads (AdMob) SDK. The website never shows ads. First ad after the 2nd finished game, then every 2nd game, never during a game.
+D. Ads in the mobile apps use the Google Mobile Ads (AdMob) SDK. An interstitial can appear once at the results screen of each completed match, starting with the first. Ads are limited to the mobile apps.
 
-E. Purchase "Remove ads": handled by Apple or Google. The client keeps only a local flag. The developer receives no payment details.
+E. Purchases: none. The game sells nothing.
 
 F. Not used by the client at launch: Supabase auth and the `profiles`, `claimed_wins` tables in `supabase/schema.sql`. No account exists.
+
+G. Android release of December 29, 2026: ads are on (full screen, at most every second rated duel, and an ad the player chooses to watch to wear a locked hat for the day). Use 4a, and Yes in 4c. Two more things leave the phone in that build:
+- Report on another player writes one row to `events` (`report`): the shown name of that player (12 letters at most), open or friends game, number of players, whether it was a computer player, and the `sid` of the reporter. `privacy.html` says so.
+- Where a law makes Google Play share an age range, the app asks for it (`native/android/AgeSignalsPlugin.java`). The answer stays on the device. Under 13, or not settled: no ads and no play statistics.
+
+The next iPhone build: ads are not settled yet. Without ads use 3b. The ad kit is still inside such a build, but the app never starts it.
 
 ## 2. What the AdMob SDK adds (official disclosure pages)
 
@@ -59,6 +66,8 @@ Definitions used (Apple, [VERIFIED] https://developer.apple.com/support/app-priv
 
 ### 3a. Launch answers (non-personalised ads, no accounts)
 
+The iPhone build sends no play statistics (section 1A), so leave out the `sid` row and the Product Interaction row unless the ad company's own page says it collects them. Older test builds did send them.
+
 | Category > Data type | Collected | Linked to user | Used to track | Purposes | Source |
 |---|---|---|---|---|---|
 | Identifiers > Device ID | Yes | Yes (random id ties events to one install) | No | Analytics, App Functionality | `sid` in events. [GUESS] Apple's "Device ID" may be meant for hardware or ad ids and "User ID" for an app assigned id. A random install id fits User ID better. Safest is to declare it under Identifiers > User ID; declaring Device ID as well is harmless but more scary |
@@ -70,7 +79,7 @@ Definitions used (Apple, [VERIFIED] https://developer.apple.com/support/app-priv
 | Location > Coarse Location | Yes (AdMob, from IP) | Yes [GUESS] | No [GUESS] | Third-Party Advertising | the iOS page lists coarse location from IP |
 | Diagnostics > Performance Data / Crash Data | Yes (AdMob) | No for crash logs (page says non user related), Yes for performance data (page says user associated) | No | Third-Party Advertising, Analytics | iOS AdMob page |
 
-Not collected: Contact Info, Health, Financial, Contacts, Browsing History, Search History, Purchases (purchases are processed by Apple, we receive nothing), Sensitive Info, Photos, Audio, Body, Surroundings.
+Not collected: Contact Info, Health, Financial, Contacts, Browsing History, Search History, Purchases (there is nothing to buy), Sensitive Info, Photos, Audio, Body, Surroundings.
 
 ### 3b. If you launch WITHOUT ads
 Remove every row marked AdMob. The first rows stay. Then say "No tracking".
@@ -82,7 +91,7 @@ Remove every row marked AdMob. The first rows stay. Then say "No tracking".
 
 ### 3d. Other App Store Connect privacy fields
 - Privacy policy URL: required, and also reachable inside the app (Apple 5.1.1(i), [VERIFIED]). It is in the `i` sheet today as the "Privacy" link. Put the same URL in App Store Connect.
-- The policy must explain retention, deletion and how to request deletion ([VERIFIED] 5.1.1(i)). Today `site/privacy.html` says to "use the contact address on the game's store page". That works only if a support email is on the store page. [DECISION] publish a real support email on the website too.
+- The policy must explain retention, deletion and how to request deletion ([VERIFIED] 5.1.1(i)). The live privacy page does this and gives support@liquidhorizongame.com.
 - Support URL: required [UNVERIFIED], point it at a page with the same email.
 
 ## 4. Google Play Data safety answers
@@ -90,7 +99,7 @@ Remove every row marked AdMob. The first rows stay. Then say "No tracking".
 General answers ([VERIFIED] https://support.google.com/googleplay/android-developer/answer/10787469 unless marked):
 - Does the app collect or share any of the required user data types? Yes.
 - Is all of the user data collected by your app encrypted in transit? Yes. The client uses https and wss only (`src/track.js` requires `https://`; Supabase Realtime is wss). AdMob also encrypts in transit (Google Android disclosure page, [VERIFIED]).
-- Do you provide a way for users to request that their data is deleted? [DECISION] see section 5. Today a deletion path exists on paper (email) but a user cannot see their random id. Recommended: Yes, with the in-policy statement that clearing app data creates a new anonymous id, and an email address for requests.
+- Do you provide a way for users to request that their data is deleted? Yes: the privacy page shows the random id and opens a mail that names it. This is only true while somebody reads support@liquidhorizongame.com and runs the delete line.
 - Independent security review, Families commitment: No (Families commitment is for child-directed apps only, and this app is not child-directed, see `age-rating.md`).
 
 ### 4a. Launch answers (non-personalised ads, no accounts)
@@ -119,6 +128,12 @@ Remove the AdMob rows (Device IDs shared, Approximate location, Diagnostics, AdM
 ### 4c. Play Console "Ads" declaration
 Play Console > Policy > App content > Ads: "Yes, my app contains ads" for app builds ([VERIFIED] flow: ads declaration is a prerequisite of Target audience, https://support.google.com/googleplay/android-developer/answer/9867159). Only declare "No ads" for an ad-free build.
 
+### 4d. Advertising ID declaration in a build without ads
+The ad kit brings the `AD_ID` permission into every Android build, also into one without ads, and `scripts/configure-native.mjs` writes it as well ([VERIFIED] 2026-12-26: Google says the permission of the kit is merged into the app by default, https://support.google.com/googleplay/android-developer/answer/6048248). In a build without ads the app never starts the kit, so it does not read the ID. The questions in Play Console could not be read here. Two honest ways:
+
+- Cleaner: take the permission out of builds without ads (`tools:node="remove"` on that line), check the merged manifest of a test build, then answer that the app does not use the advertising ID. Not built yet.
+- Without a change: say that the app contains it because of the ad kit. An answer that does not match the manifest can stop a release.
+
 ## 5. Things that change if the product changes
 
 | Change | Apple App Privacy | Google Data safety | Other effects |
@@ -126,12 +141,14 @@ Play Console > Policy > App content > Ads: "Yes, my app contains ads" for app bu
 | Personalised ads enabled | Tracking likely becomes Yes: Device ID and Advertising Data used to track. Add ATT prompt and `NSUserTrackingUsageDescription`. IDFA collected. Add Advertising Data purposes "Third-Party Advertising" and possibly "Developer's Advertising or Marketing" | Advertising ID shared for Advertising or marketing; add Personalization purpose if used. Add UMP consent for EEA and UK. Check the Android manifest `AD_ID` permission | Update `privacy.html` (it promises "this page will name that provider"). Do not allow personalised ads if the app might count as directed to children (see `age-rating.md`) |
 | Guest or full accounts enabled (`supabase/schema.sql`) | Add Identifiers > User ID (account id) linked, Contact Info > Name or Email if collected, User Content. Add account deletion inside the app (Apple 5.1.1(v), [VERIFIED]). If any third party login is the main login, add Sign in with Apple style option (Apple 4.8, [VERIFIED]) | Personal info > User IDs, Name, Email address; declare "Account management" purpose; provide an in-app and web deletion path | `privacy.html` and `terms.html` rewrite. Coins and wins become server data: update "stored only on device" text. Guideline 5.1.1(v) text: "If your app doesn't include significant account-based features, let people use it without a login" ([VERIFIED]): keep anonymous play working |
 | Free text chat or custom names filtering removed | Messaging and Chat yes. User Content rows stay | Messages > Other in-app messages | Apple 1.2 moderation tools become mandatory (filter, report, block, contact, [VERIFIED]); age rating likely rises |
-| Coins or remove ads sold for money | Purchases: only if you record purchase history yourself | Financial info > Purchase history only if collected by you | Apple 3.1.1: use in-app purchase for coins or powers, coins may not expire ([VERIFIED]). Today coins come only from winning, which is fine |
+| Coins or anything else sold for money | Purchases: only if you record purchase history yourself | Financial info > Purchase history only if collected by you | Apple 3.1.1: use in-app purchase for coins or powers, coins may not expire ([VERIFIED]). Today coins come only from winning, which is fine |
 | Rating or leaderboard moves to a server | User Content > Gameplay Content linked to User ID | App activity | A public leaderboard shows nicknames to strangers: UGC rules apply |
 | Crash reporting SDK added | Diagnostics > Crash Data | App info and performance > Crash logs | Update both forms before shipping that build |
 | Contact for analytics deletion | none | Deletion request answer | Add a delete-by-id path or a 90 day auto delete |
 
-## 6. Problems found in the repo while preparing these answers (report, not fixed)
+## 6. Problems found in the repo while preparing these answers (Nov 14)
+
+Checked again on Dec 25, 2026: 1 to 4 are settled. `events_v2.sql` allows `rated`; the live privacy page names Google AdMob, the rating and the IP address, gives a contact email, and says old statistics may not be traceable to a person. 5 is half settled: friends rooms have a lighter name filter.
 
 1. `supabase/events.sql` check constraint lists `ev in ('open','play_tap','host','join','practice','game_start','game_end','leave','power','again','ad','noads')`, but `src/rating.js` sends `track('rated',...)`. That row would be rejected by the database (the client ignores errors), so rated results are silently not recorded. Either add `'rated'` to the constraint or remove the call.
 2. `site/privacy.html` says "If ads are shown ... this page will name that provider". Name AdMob (Google) before launch.

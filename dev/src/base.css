@@ -88,8 +88,6 @@ button{font:inherit;color:inherit}
 /* Setup */
 .setup{flex:1;min-height:0;overflow:auto;display:grid;gap:14px;align-content:start;padding-block:6px 24px}
 .hero{display:grid;gap:10px;justify-items:center;text-align:center}
-.lineup{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.lineup .lu{width:46px}
 .panel{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:12px 14px;display:grid;gap:10px;box-shadow:0 4px 0 var(--ink)}
 .panel h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0;display:flex;align-items:baseline;gap:8px}
 .panel h2 small{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:700}
@@ -110,6 +108,7 @@ button{font:inherit;color:inherit}
 .sheet.center{text-align:center;justify-items:center}
 .sheet h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0;line-height:1.1;text-wrap:balance}
 .sheet p{margin:0;font-weight:600;color:var(--muted);max-width:36ch}
+.stage~p{text-wrap:balance}
 .sheet .ask-row{width:100%}
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 

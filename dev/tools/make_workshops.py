@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Builds the two review pages: site/deaths.html and site/sounds.html."""
+"""Builds the two review pages beside index.html: deaths.html and sounds.html. Run `build.py web` first (deaths.html takes winter.js from there).
+sounds.html also reads lab/index.json, the sound library."""
 import pathlib,re,json,html
-H=pathlib.Path('/home/claude/hl')
-rd=lambda p:(H/p).read_text()
-FONTS='<style>'+re.search(r'/\*FONTS\*/.*?/\*/FONTS\*/',(H/'src/zz_a02.css').read_text(),re.S).group(0)+'</style>'  # local fonts, same rules as the game
+H=pathlib.Path(__file__).resolve().parent.parent
+SITE=H/'site' if (H/'site').is_dir() else H.parent
+rd=lambda p:(H/p).read_text(encoding='utf-8')
+def write(p,s):
+    with p.open('w',encoding='utf-8',newline='\n') as f: f.write(s)
+FONTS='<style>'+re.search(r'/\*FONTS\*/.*?/\*/FONTS\*/',rd('src/zz_a02.css'),re.S).group(0)+'</style>'  # local fonts, same rules as the game
 WS_CSS='''
 html,body{height:auto!important;overflow:auto!important;position:static!important}
 body{margin:0;padding:16px 14px 60px!important;background:#7FD0E4!important;color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.35;-webkit-user-select:auto;user-select:auto}
@@ -98,25 +102,25 @@ E('scrub').addEventListener('input',()=>scrubTo(Number(E('scrub').value)));
 E('num').addEventListener('change',play);
 ui();scene();
 '''
-(H/'site/deaths.html').write_text(page('High & Low death workshop',game_css+WS_CSS,body,f'<script>{rd("src/sound.js")}\n{rd("src/base.js")}</script><script>{js}</script>'))
+write(SITE/'deaths.html',page('High & Low death workshop',game_css+WS_CSS,body,f'<script>{rd("src/i18n.js")}\n{rd("src/sound.js")}\n{rd("src/base.js")}\n{(SITE/"winter.js").read_text(encoding="utf-8")}</script><script>{js}</script>'))
 
 # ---------------- sounds ----------------
-old=(H/'site/sounds.html').read_text() if (H/'tools/sound_rows.json').exists()==False else ''
+old=(SITE/'sounds.html').read_text(encoding='utf-8') if (H/'tools/sound_rows.json').exists()==False else ''
 rows_file=H/'tools/sound_rows.json'
 if not rows_file.exists():
     rows=[];g=''
     for m in re.finditer(r'<h2>(.*?)</h2>|<div class="row"><div class="txt"><b>(.*?)</b><span>(.*?)</span>',old):
         if m.group(1):g=html.unescape(m.group(1))
         else:rows.append({'g':g,'k':m.group(2),'d':html.unescape(m.group(3))})
-    rows_file.write_text(json.dumps(rows,indent=1))
-rows=json.loads(rows_file.read_text())
-lib=json.loads((H/'site/lab/index.json').read_text())
+    write(rows_file,json.dumps(rows,indent=1))
+rows=json.loads(rows_file.read_text(encoding='utf-8'))
+lib=json.loads((SITE/'lab/index.json').read_text(encoding='utf-8'))
 cur={}
-for line in rd('sounds-src/map.txt').splitlines():
+for line in rd('map.txt').splitlines():
     p=line.split(None,1)
     if len(p)==2:cur[p[0]]=p[1].strip()
 bysrc={x['src']:x['f'] for x in lib}
-keys=re.search(r"KEYS:\[(.*?)\]",rd('src/sound.js')).group(1).replace("'",'').split(',')
+keys=re.search(r"KEYS:\[(.*?)\]",rd('src/sound.js')).group(1).replace("'",'').split(',')+re.search(r"LATER:\[(.*?)\]",rd('src/sound.js')).group(1).replace("'",'').split(',')
 known={r['k'] for r in rows}
 for k in keys:
     if k not in known:rows.append({'g':'Deaths' if k.startswith('d_') else 'Other','k':k,'d':''})
@@ -197,5 +201,5 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{if(e.target.id==='rate'&&open)playKey(open)});
 render();
 '''.replace('__DATA__',json.dumps(data,separators=(',',':')))
-(H/'site/sounds.html').write_text(page('High & Low sound workshop',css,body,f'<script>{js}</script>'))
-print('deaths.html',(H/'site/deaths.html').stat().st_size,'sounds.html',(H/'site/sounds.html').stat().st_size,'rows',len(rows),'mapped',sum(1 for v in data['cur'].values() if v))
+write(SITE/'sounds.html',page('High & Low sound workshop',css,body,f'<script>{js}</script>'))
+print('deaths.html',(SITE/'deaths.html').stat().st_size,'sounds.html',(SITE/'sounds.html').stat().st_size,'rows',len(rows),'mapped',sum(1 for v in data['cur'].values() if v))

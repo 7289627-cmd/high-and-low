@@ -62,5 +62,22 @@ k_woosh   zips2/cc0lav/Micro Pack - Organic Wooshes/Classic Swish 3.wav
 k_whoop   zips2/cc0lav/bb - Slide Whistle (Aug 2021)/Quick Rise.wav
 k_sizzle  (freesound.org/s/436791) Sizzle  CC0, roboroo; middle looped to 1.5 s
 d_piano   (freesound.org/s/548430) Piano crash sound.m4a  CC0, Indian_gamer2005; from onset, 3.0 s
+k_snow2   kenney_impact-sounds footstep_snow_002, footstep_grass_002, impactSoft_medium_000  (layers, tone, fades)
+k_snow3   kenney_impact-sounds footstep_snow_003, footstep_grass_003, impactSoft_medium_000  (layers, tone, fades)
+k_roll    kenney_impact-sounds footstep_snow_000-004, footstep_grass_000-003  (layers, tone, fades)
+k_rollbig the same as k_roll, with rubberduck 25 CC0 bang/firework cannon_02  (layers, tone, fades)
+k_whump   rubberduck 80 CC0 creature SFX 2 stomp_01, cannon_02; kenney_impact-sounds impactPunch_heavy_000, footstep_snow, footstep_grass  (layers, tone, fades)
+k_plonk   rubberduck 100 CC0 wood-metal wood_hit_07, 100-CC0-SFX wooden_01; kenney_impact-sounds impactWood_light_002, footstep_snow_002  (layers, tone, fades)
+k_eep     80-CC0-creature-SFX cute_05  (layers, tone, fades)
+k_gulp    80-CC0-creature-SFX cute_07  (layers, tone, fades)
+k_mmhm    80-CC0-creature-SFX cute_02, cut short on purpose  (layers, tone, fades)
+k_uhoh    80-CC0-creature-SFX cute_08  (layers, tone, fades)
+k_giggle  80-CC0-creature-SFX cute_06  (layers, tone, fades)
+k_icetap  kenney_impact-sounds impactGlass_medium_001, impactGlass_heavy_002  (layers, tone, fades)
+k_teeth   kenney_casino-audio dice-shake-1  (layers, tone, fades)
+k_snow    kenney_impact-sounds footstep_snow_000, footstep_grass_000, impactSoft_medium_000  (layers, tone, fades)
+k_creak   kenney_rpgaudio creak3, lower and softer  (layers, tone, fades)
+k_tink    kenney_impact-sounds impactGlass_light_002, impactGlass_medium_001  (layers, tone, fades)
+k_frost   75-cc0-breaking-falling-hit-sfx bfh1_glass_falling_02, 04; kenney_impact-sounds footstep_grass_001, impactGlass_heavy_002, impactSoft_heavy_001  (layers, tone, fades)
 home      (opengameart.org/content/snow-theme) BGM_Snow_Theme_Slowed_Loop.wav  CC0, Cleyton Kauffman (music/home.mp3)
 play      (opengameart.org/content/childrens-march-theme) Children's March Theme.wav  CC0, Cleyton Kauffman (music/play.mp3)

@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       ads:
-        description: Include ads and Remove Ads
+        description: Include ads only (requires configured production AdMob IDs)
+        type: boolean
+        default: false
+      demo_ads:
+        description: Use Google demo ads with the configured app ID for consent QA when available
         type: boolean
         default: false
   push:
@@ -15,8 +19,21 @@ on:
 permissions:
   contents: read
 jobs:
+  check:  # on Linux, not the Mac: the check needs `timeout`, which stock macOS lacks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Quick game check (stops the build if the game is broken)
+        run: |
+          npm ci --prefix dev/test
+          bash dev/run_quick.sh
   build:
-    runs-on: macos-latest
+    needs: check
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults:
       run:
@@ -24,6 +41,11 @@ jobs:
     env:
       HAVE_ASC: ${{ secrets.ASC_KEY_P8 != '' }}
       TEAM_ID: GFV2WKFK58
+      HL_ADS_ONLY: ${{ inputs.ads && '1' || '0' }}
+      HL_ADS_DEMO: ${{ inputs.demo_ads && '1' || '0' }}
+      HL_ADMOB_PLATFORM: ios
+      HL_ADMOB_APP_ID: ${{ (inputs.ads || inputs.demo_ads) && vars.HIGH_LOW_ADMOB_IOS_APP_ID || '' }}
+      HL_ADMOB_INTERSTITIAL_ID: ${{ inputs.ads && !inputs.demo_ads && vars.HIGH_LOW_ADMOB_IOS_INTERSTITIAL_ID || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,11 +55,11 @@ jobs:
         run: npm ci
       - name: Build the game into www
         run: |
-          if [ "${{ inputs.ads }}" = "true" ]; then bash sync-web.sh; else HL_NO_ADS=1 bash sync-web.sh; fi
+          bash sync-web.sh
       - name: Create the iOS project
         run: |
           npx cap add ios
-          node scripts/configure-native.mjs
+          node scripts/configure-native.mjs --ios-app-id "$HL_ADMOB_APP_ID"
           cp -R ../store/launch/assets ./assets
           npx --yes @capacitor/assets generate --ios --iconBackgroundColor '#7FD0E4' --splashBackgroundColor '#7FD0E4'
           npx cap sync ios
@@ -150,15 +172,45 @@ jobs:
           IPA="$(find "$WORK/export" -maxdepth 1 -name '*.ipa' -type f -print)"
           test "$(printf '%s\n' "$IPA" | grep -c .)" -eq 1
           IPA="$IPA" EXPECTED_BUILD="${{ github.run_number }}" python3 - <<'PY'
-          import os, plistlib, zipfile
+          import json, os, pathlib, plistlib, re, zipfile
           with zipfile.ZipFile(os.environ['IPA']) as ipa:
               names = [n for n in ipa.namelist() if n.startswith('Payload/') and n.endswith('.app/Info.plist') and n.count('/') == 2]
               if len(names) != 1: raise SystemExit('Expected exactly one top-level app in IPA')
               info = plistlib.loads(ipa.read(names[0]))
+              public = names[0].removesuffix('Info.plist') + 'public/'
+              html = ipa.read(public + 'index.html').decode()
+              translations = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'dev/src/locales'
+              expected_catalogs = {p.stem: json.loads(p.read_text(encoding='utf-8-sig')) for p in translations.glob('*.json')}
+              packed, _ = json.JSONDecoder().raw_decode(html.split('window.HL_TRANSLATIONS=', 1)[1])
+              if (not expected_catalogs or packed != expected_catalogs
+                      or sorted(info.get('CFBundleLocalizations', [])) != sorted(['en', *expected_catalogs])):
+                  raise SystemExit('Exported language resources differ from the iPhone language declaration or source')
+              print('Verified packaged game languages:', ', '.join(sorted(info['CFBundleLocalizations'])))
+              if os.environ.get('HL_ADS_ONLY') == '1':
+                  match = re.search(r'<script>window\.HL_NATIVE_CONFIG=(.*?)</script>', html)
+                  config = json.loads(match.group(1)) if match else {}
+                  unit = config.get('REAL_IDS', {}).get('ios', {}).get('interstitial')
+                  if (config.get('ADS_ENABLED') is not True or config.get('TEST_MODE') is not False
+                          or config.get('DISABLE_GAMEPLAY_TELEMETRY') is not True
+                          or unit != os.environ['HL_ADMOB_INTERSTITIAL_ID']
+                          or info.get('GADApplicationIdentifier') != os.environ['HL_ADMOB_APP_ID']):
+                      raise SystemExit('Exported app does not match its iOS production ad configuration')
+                  for page in ('privacy.html', 'support.html', 'terms.html', 'support-languages.js'):
+                      with open(os.path.join(os.environ['GITHUB_WORKSPACE'], 'dev', 'app', 'www', page), 'rb') as source:
+                          if ipa.read(public + page) != source.read():
+                              raise SystemExit('Exported legal page differs from bundled source: ' + page)
+                  print('Verified production AdMob app and interstitial, demo mode off, optional gameplay telemetry off, and bundled disclosures')
+              manifest_path = names[0].removesuffix('Info.plist') + 'PrivacyInfo.xcprivacy'
+              if manifest_path not in ipa.namelist(): raise SystemExit('Exported app is missing PrivacyInfo.xcprivacy')
+              manifest = plistlib.loads(ipa.read(manifest_path))
+              if not any(entry.get('NSPrivacyAccessedAPIType') == 'NSPrivacyAccessedAPICategoryUserDefaults'
+                         and 'CA92.1' in entry.get('NSPrivacyAccessedAPITypeReasons', [])
+                         for entry in manifest.get('NSPrivacyAccessedAPITypes', [])):
+                  raise SystemExit('Exported privacy manifest is missing the app-local UserDefaults reason CA92.1')
           expected = {'CFBundleIdentifier': 'com.highandlow.game', 'CFBundleShortVersionString': '1.0.' + os.environ['EXPECTED_BUILD'], 'CFBundleVersion': os.environ['EXPECTED_BUILD'], 'UIDeviceFamily': [1]}
           for key, value in expected.items():
               if info.get(key) != value: raise SystemExit(f'Unexpected {key}: {info.get(key)!r}; expected {value!r}')
-          print('Verified IPA bundle ID, version, build number, and iPhone-only device family')
+          print('Verified IPA bundle ID, version, build number, iPhone-only device family, and UserDefaults privacy reason')
           PY
           ditto -x -k "$IPA" "$WORK/unpacked"
           APP="$WORK/unpacked/Payload/App.app"

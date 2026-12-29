@@ -1,5 +1,5 @@
-/* Feature flags. Off by default. Turn on with #flags=name,name (kept on this device); #flags= turns all off. */
-window.HL_FLAGS=Object.assign({streak:false,share:false},window.HL_FLAGS||{});
+/* Feature flags. Turn more on with #flags=name,name (kept on this device); #flags= turns all off. */
+window.HL_FLAGS=Object.assign({streak:true,share:true},window.HL_FLAGS||{});
 (function(){
   try{
     var m=/[#&]flags=([^&]*)/.exec(location.hash);

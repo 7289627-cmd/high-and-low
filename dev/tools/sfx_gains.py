@@ -10,6 +10,15 @@ TIERS=[  # name, target LUFS (effective, see note), keys
  ('STING',-21,'win'),
  ('VO',-20,'vo_ready vo_go vo_youwin vo_gameover vo_final vo_hurry vo_timeover vo_wrong'),
  ('IMPACT',-19,'bonk pop zap d_slam k_clang k_slam k_boom k_crack k_explode k_popbang k_crunch'),
+ ('WINTER',-29,'k_creak'),
+ ('WINTER',-27,'k_teeth'),
+ ('WINTER',-24,'k_roll'),
+ ('WINTER',-23,'k_snow k_snow2 k_snow3 k_rollbig k_gulp k_icetap k_frost'),
+ ('WINTER',-22,'k_giggle k_tink'),
+ ('WINTER',-21,'k_eep k_uhoh'),
+ ('WINTER',-19,'k_mmhm'),
+ ('WINTER',-18,'k_plonk'),
+ ('WINTER',-16,'k_whump'),
 ]
 rows={r['key']:r for r in csv.DictReader(open(sys.argv[1]))}
 def leff(r):

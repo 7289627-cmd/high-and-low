@@ -138,8 +138,10 @@ function botThinkMs(me){
   }
   if(first)s+=1.4+Math.random()*2.4;
   if(Math.random()<0.06)s+=2.5+Math.random()*2.5;
-  return Math.round(Math.min(9000,Math.max(min*1000,s*1000))*botK());
+  /* the question then stays up fillHold() longer, so that much thinking less: a turn takes as long as before */
+  return Math.round(Math.min(9000,Math.max(min*1000,s*1000))*botK())-(sub&&isAsk(sub)?fillHold():0);
 }
+function fillHold(){return Math.round(600*botK())}
 function botWaitMs(me){return isFill(me)?botThinkMs(me):1500}
 /* Habit: mostly the same direction as last time. */
 function botDirFor(pid){
@@ -205,6 +207,6 @@ function botLockInit(){
   G.bw={};const gid=G.gid;
   for(const p of G.players)if(isFill(p)){
     const pid=p.pid;G.bw[pid]=1;
-    later(()=>{if(G&&G.gid===gid&&G.bw&&G.bw[pid]){delete G.bw[pid];publishG()}},botLockMs());
+    later(()=>{if(G&&G.gid===gid&&G.bw&&G.bw[pid]){delete G.bw[pid];publishG()}},firstGid===gid?rnd(400,800)*botK():botLockMs());
   }
 }

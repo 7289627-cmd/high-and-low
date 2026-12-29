@@ -7,13 +7,16 @@ You are a worker on a mobile party game. Follow these rules exactly. Do not rede
 - `src/extra.css` – newer screens (lobby, ask screen, number pad, wheel). Append new CSS at the END of this file.
 - `src/base.js` – art only: `charSVG()`, props, `SCENES` (death animations). Touch only for new art or deaths.
 - `src/main.js` – everything else: networking, host engine, rendering, bindings.
+- `src/later/` – what is not needed for the first screen: the winter knockouts. The web build writes them to `winter.js`, fetched once a game begins (`loadLater`). Until it is there, `ko()` lets the anvil fall instead.
 - Output: `python3 /home/claude/hl2/build.py` writes `/home/claude/hl2/artifact.html`. Never edit that file by hand.
 
 ## How the game works (do not change unless the brief says so)
 - One phone is the host. The host's phone runs the game state `G` and shares it through room presence.
 - Every phone keeps its own secret number and answers questions about it automatically (`answerIfAsked`). Secrets never go into `G`.
 - On a turn, the player questions every other alive player once, in circle order (`G.sub`). Then the turn passes.
-- First player is picked by the wheel (`showWheel`).
+- First player is picked by the wheel (`showWheel`). One exception: in the first Play duel of a phone, against a fill-in, that player starts (`firstGid`, `showFirst`).
+- Rated duel: a knockout is booked on both phones the moment it happens (`duelWon`, `duelBook`).
+- Rated duel, silent phone: the duel stands still and the seat is kept. Away for 90 s in all, and the one who stayed wins. `duelWatch` in `rating.js` decides, each phone for itself; read its head before you change a waiting time. Friends rooms still hand the seat to an easy bot (`takeOver`).
 
 ## Style rules
 - Colors only from CSS tokens: `--ink --paper --paper-2 --red --green --yellow --sky --sky-deep --ground --muted --white`.

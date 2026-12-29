@@ -1,6 +1,6 @@
 # High & Low analytics guide (one page)
 
-No names, no emails, no room codes are stored. Each phone has a random 12-character id, and every row is a small event with numbers and short codes. Test tabs (`#player=`) send nothing.
+No names, no emails, no room codes are stored. Each phone has a random 12-character id, and every row is a small event with numbers and short codes. Test tabs (`#player=`) send nothing. **The iPhone app sends nothing either**, so every number here is Android and website players only. For iPhone, look at App Analytics in App Store Connect.
 
 ## One-time setup
 1. Supabase dashboard, your project, **SQL Editor**, **New query**.
@@ -20,7 +20,7 @@ Dashboard, **Table Editor**, the table list on the left, section **Views** (open
 | `match_wait` | Median and 90th percentile wait for an opponent, share of real opponents vs fill-in bots |
 | `duel_length` | Median turns and seconds per finished duel, win percent |
 | `rating_buckets` | Where ratings sit (rounded to 100) and win rate per bucket |
-| `ads_daily` | Ads shown, closed, failed, Remove Ads taps and purchases (app only) |
+| `ads_daily` | Ads shown, closed and failed (Android builds with ads only). The two purchase columns always stay 0, because the game sells nothing |
 | `opens_daily` | Opens per day split app vs web, build code, first-ever open vs returning |
 
 Tip: the grid has a Filter button, and "Export" gives a CSV if you want a spreadsheet.

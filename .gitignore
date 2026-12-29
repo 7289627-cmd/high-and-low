@@ -1,0 +1,19 @@
+# installed packages and caches
+node_modules/
+__pycache__/
+
+# build and test output
+dev/artifact.html
+dev/test/_built*.js
+dev/test/shots/
+
+# generated app projects (dev/app/sync-web.sh and Capacitor)
+dev/app/android/
+dev/app/ios/
+dev/app/assets/
+
+# app bundles and signing keys: never commit
+*.aab
+*.apk
+*.jks
+*.p8

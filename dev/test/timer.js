@@ -1,5 +1,6 @@
 const {JSDOM}=require('jsdom');const act=require('./act.js');const fs=require('fs');
-let html=fs.readFileSync('/home/claude/hl/site/index.html','utf8');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+let html=fs.readFileSync(SITE+'/index.html','utf8');
 html=html.replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 const hub={};
 function makeFakeClient(){
@@ -38,7 +39,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   B.$('#nameIn').value='Jose';B.$('#nameIn').dispatchEvent(new B.Event('input'));
   B.$('#codeIn').value=code;B.$('#joinBtn').click();await wait(400);
   A.$('[data-max="10000"]').click();await wait(100);
-  A.$('#startBtn').click();await wait(300);
+  A.$('#startBtn').click();await act.pads(A,B);
   ['7','7','7'].forEach(k=>A.$('.key[data-k="'+k+'"]').click());A.$('#lockBtn').click();
   ['9','1','0','0'].forEach(k=>B.$('.key[data-k="'+k+'"]').click());B.$('#lockBtn').click();
   await wait(500);
@@ -53,5 +54,5 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const errs=A.errs.concat(B.errs);
   if(n>=3&&!errs.length)console.log('PASS timer auto-ask');
   else console.log('FAIL timer auto-ask: events='+n+' errors='+JSON.stringify(errs));
-  process.exit(0);
+  process.exit(n>=3&&!errs.length?0:1);
 })();

@@ -1,0 +1,12 @@
+/* The game inside a frame on another website (src/frame.js adds .framed). Never matches on the normal page or in the app. */
+/* Frames are often wide and short (907x510 on a desktop, 844x390 on a phone held sideways). c09 only scales pages of 600px and taller,
+   so Play sat below the edge. Same mechanism here. 0.8 keeps 14px text above 11px on screen, the smallest size CrazyGames accepts.
+   No "turn your phone" cover: the website decides how the phone is held. */
+.framed .rotate-cover{display:none}
+@supports (zoom:1){@media (min-width:600px) and (max-height:730px){
+  html.framed{--z:0.8;zoom:var(--z);--zh:calc(100dvh / var(--z))}
+  html.framed,.framed body,.framed #app{height:var(--zh)}
+  .framed #app{max-width:520px}
+  .framed #ov .sheet{max-width:480px;margin-left:auto;margin-right:auto}
+}}
+@supports (zoom:1){@media (min-width:600px) and (max-height:449px){html.framed{--z:0.7}}}

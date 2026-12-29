@@ -96,6 +96,10 @@
 .nm{font-size:17px}
 
 .conn-banner{background:var(--yellow);border:3px solid var(--ink);border-radius:12px;font-weight:800;font-size:14px;text-align:center;padding:6px;margin:6px 12px 0}
+.conn-banner.first{background:var(--paper)}
+/* While a number is picked the strip hangs from the header, over the face: no button moves. */
+.bar.hung{position:relative}
+.hung>.conn-banner{position:absolute;top:100%;left:0;right:0;z-index:5;pointer-events:none}
 .hint-pop{display:block;background:var(--yellow);border:3px solid var(--ink);border-radius:14px;padding:6px 12px;font-family:var(--display);font-size:17px;color:var(--ink);box-shadow:0 3px 0 var(--ink);text-align:center;animation:hintBob 1.2s ease-in-out infinite}
 @keyframes hintBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.hint-pop,.timer-pill.low{animation:none}}
@@ -109,3 +113,4 @@
 .mute-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .hero{position:relative}
 .hero .mute-btn{position:absolute;top:0;right:0}
+#awayFor{text-wrap:balance}

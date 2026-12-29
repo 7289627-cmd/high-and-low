@@ -1,5 +1,7 @@
 # Player-visible strings (e03 audit)
 
+**Old notes from Nov 14, 2026, kept for the reasons behind each choice.** Several screens and words changed since, and the line numbers no longer match. For the words in the game now, read `src/main.js` and `src/locales/`.
+
 Line numbers are for `src/` after the e03 edits. Verdict: keep / cut (done) / short (done) / propose (owner decides, not applied).
 Style rules applied: sentence case on buttons and headings; no trailing full stop on UI fragments (event-log sentences and the About sheet keep theirs); one ellipsis (U+2026); minus U+2212; ranges "1 – N" with en dash and thousands separators via `fmt()`; apostrophe is straight `'`; the word Elo never appears (class names and storage keys only).
 
@@ -35,7 +37,7 @@ Style rules applied: sentence case on buttons and headings; no trailing full sto
 | Open seats in Play are filled by bots. | sheet | main.js:1435 | keep, the one disclosure; the only visible use of the word bots outside private rooms |
 | Sounds: Kenney, rubberduck and others (CC0). Piano: FluidR3 GM (CC BY 3.0). | sheet | main.js:1435 | keep, CC BY attribution is a licence duty |
 | Privacy / Terms / Support | sheet links | main.js:1435 | keep |
-| Remove ads / Restore purchases | sheet, app only | main.js:1435 | keep |
+| Other players can see your name, so first please agree to the Terms and Privacy Policy. / I agree | first start, store builds only | app/native/terms.js | keep, Google asks for this step. All eleven languages are in that file |
 | Close | sheet | main.js:1435 | propose cut, Escape and back already close it (button id is used by tests) |
 
 ## Waiting / lobby

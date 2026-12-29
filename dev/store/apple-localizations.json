@@ -1,0 +1,57 @@
+{
+  "es-MX": {
+    "subtitle": "Adivina el número secreto",
+    "keywords": "adivinar,números,mayor,menor,duelo,amigos,fiesta,multijugador,rival,estrategia,lógica,pistas",
+    "description": "Elige un número secreto y no se lo digas a nadie. En tu turno, pregunta si el número de tu rival es mayor o menor que el que tú digas. Con cada respuesta quedan menos opciones, hasta que llega la hora de adivinar. Si aciertas, a tu rival le puede caer un piano encima. O un yunque. O se lo come un monstruo. ¡Gana quien quede en pie!\n\nJuega duelos que suman o restan puntos de ranking, o abre una sala sin puntos en juego para hasta seis personas. Para invitar a tus amigos, comparte el código de cuatro letras. Si no aparece un rival para tu duelo, la computadora puede ocupar su lugar.\n\nPonte un apodo y juega. No necesitas crear una cuenta, pero sí conexión a internet."
+  },
+  "fr-FR": {
+    "subtitle": "Devine le nombre secret",
+    "keywords": "devinette,amis,soirée,multijoueur,déduction,logique,chiffres,cartoon,cerveau",
+    "description": "Chacun cache un nombre. À ton tour, propose un nombre et demande à ton adversaire si le sien est plus grand ou plus petit. Élimine les possibilités, puis devine le nombre exact. Bien visé ? Son haricot finit sous une enclume, grillé par un nuage grincheux ou gobé par le monstre des nombres. Le dernier haricot en jeu gagne !\n\nLance un duel classé, ou crée un salon pour jouer entre amis, jusqu’à six. Partage son code à quatre lettres et c’est parti. Si personne n’est libre pour un duel, un bot peut prendre la place.\n\nChoisis un pseudo et joue sans créer de compte. Il faut une connexion Internet."
+  },
+  "fr-CA": {
+    "subtitle": "Devine le nombre secret",
+    "keywords": "devinette,amis,soirée,multijoueur,déduction,logique,indices,duel",
+    "description": "Chaque personne choisit un nombre en secret. À ton tour, propose un nombre et demande à ton adversaire si le sien est plus grand ou plus petit. Élimine les possibilités, puis essaie de deviner. La dernière personne en jeu gagne !\n\nJoue un duel classé ou crée une salle amicale pour un maximum de six joueurs. Partage son code de quatre lettres avec tes amis. Si personne n’est disponible pour un duel, un adversaire contrôlé par le jeu peut prendre la place libre.\n\nChoisis un pseudo et joue sans compte. Une connexion Internet est nécessaire."
+  },
+  "pt-BR": {
+    "subtitle": "Adivinhe o número secreto",
+    "keywords": "palpite,amigos,festa,multijogador,dedução,lógica,pistas,duelo,online,turma,maior,menor",
+    "description": "Escolha um número e guarde segredo. Na sua vez, diga um número e pergunte: o seu é maior ou menor? Use as respostas para eliminar possibilidades e dê seu palpite. Quem ficar por último vence!\n\nEntre em um duelo ranqueado ou crie uma sala com os amigos para até seis pessoas. Mande o código de quatro letras e chame a turma. Se não aparecer adversário no duelo, um bot pode ocupar a vaga.\n\nÉ só escolher um apelido e jogar, sem criar conta. Precisa de conexão com a internet."
+  },
+  "id": {
+    "subtitle": "Tebak angka rahasia lawan",
+    "keywords": "mabar,teman,duel,multiplayer,online,pesta,strategi,logika,petunjuk,tebakan,seru,bot",
+    "description": "Semua pemain menyimpan satu angka rahasia. Di giliranmu, sebut satu angka lalu tanya: angka lawan lebih besar atau lebih kecil? Coret kemungkinan dari jawabannya, lalu tebak angka yang tepat. Yang bertahan sampai akhir menang!\n\nMain duel berperingkat, atau buat room santai untuk paling banyak enam pemain. Bagikan kode empat huruf supaya temanmu bisa gabung. Kalau belum ada lawan duel, bot bisa mengisi kursi kosong.\n\nCukup pilih nama panggilan dan sambungkan ke internet. Tidak perlu akun."
+  },
+  "ar-SA": {
+    "subtitle": "خمّن رقم خصمك المخفي",
+    "keywords": "أرقام,تخمين,أصدقاء,جماعي,تحدي,ألغاز,منطق,مبارزة,حفلة",
+    "description": "كل لاعب يختار رقمًا ويخفيه. في دورك، اذكر رقمًا واسأل خصمك: هل رقمك أكبر منه أم أصغر؟ كل إجابة تستبعد بعض الاحتمالات، ثم تخمّن الرقم. آخر من يبقى في اللعبة يفوز!\n\nخض مبارزة مصنّفة، أو أنشئ غرفة ودّية تتسع لستة لاعبين. شارك رمز الغرفة المكوّن من أربعة أحرف لينضمّ إليك أصدقاؤك. وإذا لم نجد لك خصمًا في المبارزة، فقد يجلس لاعب آلي في المقعد الشاغر.\n\nاختر اسمًا مستعارًا والعب بلا حساب. تحتاج اللعبة إلى اتصال بالإنترنت."
+  },
+  "ja": {
+    "subtitle": "相手の秘密の数字を当てよう",
+    "keywords": "数当て,推理,対戦,友達,パーティー,オンライン,頭脳戦,暇つぶし,2人,6人",
+    "description": "まずは秘密の数字をひとつ選ぼう。自分の番が来たら、相手の数字について「50より大きい？」「30より小さい？」と質問。答えをヒントに候補を絞って、ここだと思ったらズバリ当てよう。当てられた相手は、金床の下敷きになったり、数字モンスターに食べられたり。最後まで残ったプレイヤーの勝ち！\n\nレートをかけた1対1の対戦のほか、友だちと最大6人で遊べるルームも作れるよ。4文字のルームコードを送って友だちを呼ぼう。1対1で相手が見つからないときは、コンピューターが代わりに入ることがあるよ。\n\nアカウント登録は不要。ニックネームを決めたらすぐ遊べるよ。プレイにはインターネット接続が必要。"
+  },
+  "ko": {
+    "subtitle": "비밀 숫자를 맞히는 업다운 대결",
+    "keywords": "숫자맞히기,추리,두뇌,심리전,파티,친구,온라인,2인용,미니게임,하이로우",
+    "description": "각자 비밀 숫자를 하나씩 골라요. 내 차례가 오면 숫자를 하나 대고, 상대의 숫자가 그보다 큰지 작은지 물어보세요. 대답을 듣고 범위를 좁힌 다음 상대의 숫자를 맞히면 돼요. 마지막까지 살아남으면 승리!\n\n레이팅이 걸린 일대일 대결에 도전하거나, 최대 6명까지 함께하는 친구 방을 만들어 보세요. 네 글자 방 코드만 알려 주면 친구가 들어올 수 있어요. 일대일 상대가 없으면 컴퓨터가 빈자리를 채우기도 해요.\n\n계정 없이 별명만 정하면 바로 플레이할 수 있어요. 인터넷 연결이 필요해요."
+  },
+  "hi": {
+    "subtitle": "छिपा नंबर सबसे पहले पकड़ें",
+    "keywords": "पहेली,संख्या,दोस्त,पार्टी,दिमाग,खेल",
+    "description": "हर खिलाड़ी एक सीक्रेट नंबर चुनता है। अपनी बारी पर कोई नंबर बोलें और पूछें कि सामने वाले का नंबर उससे बड़ा है या छोटा। हर जवाब से विकल्प घटाएँ और सही नंबर पकड़ें। जो आख़िर तक टिका रहे, वही जीतता है!\n\nरेटिंग के लिए आमने-सामने का मुक़ाबला खेलें या दोस्तों के लिए रूम बनाएँ, जिसमें 6 लोग तक खेल सकते हैं। दोस्तों को बुलाने के लिए बस 4 अक्षरों का कोड भेजें। मुक़ाबले में सामने कोई खिलाड़ी न मिले, तो उसकी जगह बॉट खेल सकता है।\n\nबस अपना एक नाम चुनें और खेलना शुरू करें, अकाउंट बनाने की ज़रूरत नहीं। इंटरनेट कनेक्शन ज़रूरी है।"
+  },
+  "zh-Hans": {
+    "subtitle": "藏好你的数字，猜中对手的",
+    "keywords": "猜数字,推理,好友,聚会,派对,多人,联机,双人,开黑,搞笑,休闲,益智,小游戏",
+    "description": "每个人先藏好一个秘密数字。轮到你时，随便报一个数，问对手的数字比它大还是小。根据回答一步步缩小范围，再一举猜中！猜中了，对手就会被铁砧砸扁、被钢琴砸中，或者被数字怪兽一口吞掉。猜错也不会出局，坚持到最后的人获胜。\n\n可以来一场一对一排位对决，也可以创建好友房间，最多六人同玩，把四个字母的房间码发给朋友就能开局。排位时如果暂时没有对手，可能会由电脑玩家补位。\n\n起个昵称就能玩，不用注册账号。游戏需要联网。"
+  },
+  "zh-Hant": {
+    "subtitle": "猜中對手的祕密數字，讓他出局",
+    "keywords": "推理,猜謎,心理戰,益智,派對,聚會,朋友,好友,多人,連線,雙人,單挑,排名,休閒",
+    "description": "每位玩家先選一個祕密數字。輪到你時，說出一個數字，問對方的數字比它大還是比它小。靠著回答一步步縮小範圍，再一舉猜中對方的數字。撐到最後的人獲勝！\n\n想認真較量，就來一對一排名對戰；想熱鬧一點，就開個好友房間，最多六人同樂。把四個英文字母的房號傳給朋友，他們就能加入。排名對戰一時找不到對手時，電腦玩家可能會補上空位。\n\n取個暱稱就能玩，不必註冊帳號。遊戲需要網路連線。"
+  }
+}

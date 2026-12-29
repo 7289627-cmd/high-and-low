@@ -1,0 +1,24 @@
+.language-field{display:grid;gap:4px;justify-items:stretch;width:min(100%,240px);text-align:start;margin-inline:auto}
+.language-field select{width:100%;min-height:44px;padding:4px 10px;font:inherit;color:inherit;background:var(--white);border:2px solid var(--ink);border-radius:10px}
+.language-field select:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.keepq{white-space:nowrap}
+.speech.big .numslot{unicode-bidi:isolate}
+.speech.big{display:block;line-height:1.4}
+.speech.big .numslot{display:inline-flex;vertical-align:baseline}
+.prow2 .who{flex-wrap:wrap;row-gap:2px}
+.prow2 .who b{max-width:100%}
+html:not([lang="en"]) .prow2 .who b{flex-basis:100%}
+[dir="rtl"] .logo,[dir="rtl"] .code,[dir="rtl"] .pill,[dir="rtl"] .sld,[dir="rtl"] .pad,[dir="rtl"] .rb,[dir="rtl"] .invite-url{direction:ltr;unicode-bidi:isolate}
+[dir="rtl"] .taunt-btn,[dir="rtl"] button,[dir="rtl"] input,[dir="rtl"] select{font-family:var(--body)}
+/* Names and hat labels hide what does not fit sideways. Give tall scripts room above and below the line, so dots and tails are not cut off; the equal negative margin keeps the layout where it was. The big name of the player being asked has the same in zz_who.css. */
+.pk-hat .hn,.nm b,.prow2 .who b,.pw-tg b,.ped-base b,.award .aw-txt span{padding-block:.35em;margin-block:-.35em}
+/* Arabic: plus sits on the side of the bigger numbers, and a rating change or won coins keep their sign in front */
+[dir="rtl"] .nudge{direction:ltr}
+[dir="rtl"] .elo-res .d,[dir="rtl"] .elo-fl,[dir="rtl"] .pw-won b{direction:ltr;unicode-bidi:isolate}
+/* Arabic: the character stands to the right of the speech bubble, so the bubble's point goes there too */
+[dir="rtl"] .speech::before{left:auto;right:-12px;border-style:solid;border-width:8px 0 8px 12px;border-color:transparent transparent transparent var(--ink)}
+[dir="rtl"] .speech::after{left:auto;right:-7px;border-style:solid;border-width:6px 0 6px 9px;border-color:transparent transparent transparent var(--white)}
+/* Arabic: the tail of a last letter like ز reaches slightly past its own width */
+[dir="rtl"] .nm b{padding-inline-end:.1em;margin-inline-end:-.1em}
+/* Arabic and Hindi: dots and vowel signs hang far below the line, so the range under the big name moves down a little */
+.who-t b:lang(ar)+em,.who-t b:lang(hi)+em{margin-top:7px}

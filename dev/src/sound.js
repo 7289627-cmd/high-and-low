@@ -1,11 +1,12 @@
 /* ---------- Sound (recorded sfx, lazy AudioContext) ---------- */
 const SFX={
   KEYS:['key','del','pick','land','send','yes','nope','yourturn','tick','spin','wheelland','lock','join','leave','hint','error','bonk','zap','pop','heart','babble1','babble2','babble3','win','vo_ready','vo_go','vo_youwin','vo_gameover','vo_final','vo_hurry','vo_timeover','vo_wrong','d_piano','d_slam','d_ding','d_fuse','k_clang','k_ring','k_slam','k_rattle','k_boing','k_boing2','k_yelp','k_eat1','k_eat2','k_eat3','k_burp','k_boom','k_crack','k_explode','k_launch','k_crackle','k_popbang','k_zap','k_splash','k_gloop','k_gloop2','k_bubble','k_plop','k_squeak','k_crunch','k_paper','k_woosh','k_whoop','k_sizzle'],
+  LATER:['k_snow','k_snow2','k_snow3','k_roll','k_rollbig','k_whump','k_plonk','k_eep','k_gulp','k_mmhm','k_uhoh','k_giggle','k_creak','k_tink','k_icetap','k_frost','k_teeth'], // only the winter knockouts need these: later/winter.js loads them
   muted:false,ctx:null,master:null,buf:{},
   GAIN:{
     /* TAP -28 LUFS */key:0.33,del:0.41,tick:0.44,pick:1.12,babble1:0.62,babble2:0.75,babble3:0.25,heart:0.31,hint:0.45,lock:0.54,
     /* UI -25 LUFS */join:0.34,leave:0.36,yourturn:0.21,send:0.37,land:0.60,spin:0.79,
-    /* FOLEY -23 LUFS */k_squeak:0.97,k_plop:0.88,k_paper:0.69,k_gloop:0.60,k_gloop2:0.86,k_bubble:0.65,k_splash:0.66,k_woosh:0.99,k_whoop:0.90,k_sizzle:0.60,k_rattle:0.29,k_boing:0.39,k_boing2:1.27,k_ring:0.66,k_crackle:1.26,k_launch:0.86,k_zap:0.90,d_fuse:0.43,d_ding:0.33,d_piano:1.27,k_eat1:0.71,k_eat2:0.63,k_eat3:0.67,k_burp:0.33,
+    /* FOLEY -23 LUFS */k_squeak:0.97,k_plop:0.88,k_paper:0.69,k_gloop:0.60,k_gloop2:0.86,k_bubble:0.65,k_splash:0.66,k_woosh:0.99,k_whoop:0.90,k_sizzle:0.60,k_rattle:0.29,k_boing:0.39,k_boing2:1.27,k_ring:0.66,k_crackle:1.26,k_launch:0.86,k_zap:0.90,d_fuse:0.43,d_ding:0.33,d_piano:1.27,k_eat1:0.71,k_eat2:0.63,k_eat3:0.67,k_burp:0.33,k_snow:1.38,k_snow2:1.15,k_snow3:1.46,k_roll:0.67,k_rollbig:0.80,k_whump:0.80,k_plonk:1.24,k_eep:0.53,k_gulp:0.63,k_mmhm:0.65,k_uhoh:0.63,k_giggle:0.50,k_creak:0.26,k_tink:0.95,k_icetap:1.48,k_frost:0.87,k_teeth:1.41,
     /* ANSWER -22 LUFS */yes:0.50,nope:0.78,error:0.80,wheelland:0.42,
     /* CREATURE -21 LUFS */k_yelp:0.45,
     /* STING -21 LUFS */win:0.41,
@@ -13,6 +14,30 @@ const SFX={
     /* IMPACT -19 LUFS */bonk:0.94,pop:0.94,zap:1.27,d_slam:1.30,k_clang:0.47,k_slam:1.27,k_boom:1.01,k_crack:0.98,k_explode:0.92,k_popbang:1.26,k_crunch:0.90
   },
   MAXVOICES:10,DEDUPE:0.035,voices:[],starts:{},
+  // iOS Capacitor serves local MP3s with a non-HTTP URLResponse. WebKit can
+  // report status 0 / ok false for that readable response, despite its data.
+  readAsset(r,path){
+    if(!r||r.type==='opaque'||r.type==='opaqueredirect')throw new Error('unreadable audio response');
+    let local=false;
+    try{
+      const loc=window.location, requested=new URL(path,loc.href), delivered=new URL(r.url||path,loc.href);
+      local=loc.protocol==='capacitor:'&&loc.hostname==='localhost'&&
+        requested.protocol==='capacitor:'&&requested.host===loc.host&&delivered.href===requested.href;
+    }catch(e){}
+    if(!r.ok&&!(r.status===0&&local))throw new Error('audio request failed');
+    return r.arrayBuffer().then(b=>{if(!b||!b.byteLength)throw new Error('empty audio');return b});
+  },
+  load(keys){
+    const ctx=SFX.ctx;if(!ctx){SFX.KEYS=SFX.KEYS.concat(keys);return} // before the first tap: they come with the others
+    keys.forEach(k=>{
+      try{
+        const url='sfx/'+k+'.mp3';
+        fetch(url).then(r=>SFX.readAsset(r,url)).then(ab=>new Promise((res,rej)=>{
+          const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.catch)p.catch(rej);
+        })).then(b=>{SFX.buf[k]=b}).catch(()=>{});
+      }catch(e){}
+    });
+  },
   play(key,opts){
     try{
       if(SFX.muted||!SFX.ctx||!SFX.buf[key])return;
@@ -48,34 +73,29 @@ try{SFX.muted=localStorage.getItem('hl-mute')==='1'}catch(e){}
   if(!AC)return;
   let started=false;
   function init(){
-    if(started)return;started=true;
-    ['pointerdown','touchend','keydown'].forEach(t=>document.removeEventListener(t,init,true));
+    if(started)return;
+    let ctx=null;
     try{
       try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
-      const ctx=new AC();SFX.ctx=ctx;
-      try{ctx.resume()}catch(e){}
-      const m=ctx.createGain();m.gain.value=0.8;SFX.master=m;
+      ctx=new AC();
+      const m=ctx.createGain();m.gain.value=0.8;
       // gentle master limiter so layered cues cannot clip the output
       let out=ctx.destination;
       try{const lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=3;lim.ratio.value=12;lim.attack.value=0.002;lim.release.value=0.15;lim.connect(ctx.destination);out=lim}catch(e){}
       m.connect(out);
-      SFX.KEYS.forEach(k=>{
-        try{
-          fetch('sfx/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>{
-            const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.catch)p.catch(rej);
-          })).then(b=>{SFX.buf[k]=b}).catch(()=>{});
-        }catch(e){}
-      });
-    }catch(e){}
+      SFX.ctx=ctx;SFX.master=m;started=true;
+      ['pointerdown','touchend','keydown'].forEach(t=>document.removeEventListener(t,init,true));
+      try{const p=ctx.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+      SFX.load(SFX.KEYS);
+    }catch(e){try{if(ctx&&ctx.close){const p=ctx.close();if(p&&p.catch)p.catch(()=>{})}}catch(x){}}
   }
   ['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,init,{capture:true,passive:true}));
-  // iOS: if the first tap didn't unlock audio, keep retrying on later taps until it is running
+  // Retry on later gestures as well: iOS may interrupt audio after an earlier successful unlock.
   function wakeAudio(){
-    const c=SFX.ctx;if(!c)return;
-    if(c.state==='running'){['touchend','click'].forEach(t=>document.removeEventListener(t,wakeAudio,true));return}
-    try{c.resume()}catch(e){}
+    const c=SFX.ctx;if(!c||c.state==='running'||document.hidden)return;
+    try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}
   }
-  ['touchend','click'].forEach(t=>document.addEventListener(t,wakeAudio,{capture:true,passive:true}));
+  ['pointerdown','touchend','click','keydown'].forEach(t=>document.addEventListener(t,wakeAudio,{capture:true,passive:true}));
   // e04: after a phone call, Siri or the app switcher the context can be 'interrupted' or 'suspended'; try to bring it back as soon as the page is visible again
   function backAudio(){const c=SFX.ctx;if(!c||c.state==='running'||document.hidden)return;try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
   document.addEventListener('visibilitychange',backAudio);window.addEventListener('pageshow',backAudio);

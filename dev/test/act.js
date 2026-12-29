@@ -5,3 +5,5 @@ module.exports=function act(P){
   if(q('#askGo')&&q('.askv')){q('#askGo').click();return}
   const pick=q('.card.pick');if(pick){pick.click();return}
 };
+// wait until every phone shows the number pad (a fixed wait is too short on a busy PC)
+module.exports.pads=async(...phones)=>{for(let i=0;i<150&&!phones.every(P=>P.document.querySelector('#lockBtn'));i++)await new Promise(r=>setTimeout(r,100))};

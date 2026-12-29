@@ -8,6 +8,6 @@ On iPhone, open the link in Safari, tap Share, then Add to Home Screen.
 
 ## Dev
 - Game source lives in `dev/src`. `dev/build.py web` builds `index.html`.
-- `dev/run_tests.sh` runs simulated games (needs `npm i jsdom@24` in `dev/test`).
+- `bash dev/run_quick.sh` is the quick check: it builds, plays simulated games, prints PASS or FAIL for each check and exits non-zero if anything fails. Run `npm ci --prefix dev/test` once first.
 - Rules for contributors and AI workers: `dev/WORKER_GUIDE.md`.
 - Multiplayer uses Supabase Realtime broadcast. The key in `dev/config.json` is a publishable key, meant to be public.

@@ -3,8 +3,9 @@
    Run: node track.js  (about 1-2 minutes, needs site/index.html from `python3 build.py web`) */
 const {JSDOM}=require('jsdom');const act=require('./act.js');const fs=require('fs');const path=require('path');
 const root=path.join(__dirname,'..');
-const raw=fs.readFileSync(path.join(root,'site/index.html'),'utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
-let checks=0;const fail=m=>{console.log('FAIL track: '+m);process.exit(0)};
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+const raw=fs.readFileSync(SITE+'/index.html','utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
+let checks=0;const fail=m=>{console.log('FAIL track: '+m);process.exit(1)};
 const ok=(c,m)=>{checks++;if(!c)fail(m)};
 // ---- allowed names from the SQL migration (the add constraint ... check (ev in (...)) block)
 const sql=fs.readFileSync(path.join(root,'supabase/events_v2.sql'),'utf8');
@@ -38,12 +39,12 @@ function makeFakeClient(){return{channel(name){const subs=hub[name]||(hub[name]=
 const dom=new JSDOM(raw,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){
   const fc=makeFakeClient();w.supabase={createClient:()=>fc};stubFetch(w);
   w.HL_TEST_Q_MS=300;w.HL_TEST_FILL_MS=900;w.HL_TEST_QJOIN_MS=1500;
-  w.HLNative={showInterstitial:()=>new Promise(r=>setTimeout(r,50)),buyNoAds:()=>Promise.resolve(true),ownsNoAds:()=>false};
+  w.HLNative={showInterstitial:()=>new Promise(r=>setTimeout(()=>r(true),50)),buyNoAds:()=>Promise.resolve(true),ownsNoAds:()=>false};
 }});
 const w=dom.window;w.errs=[];w.addEventListener('error',e=>w.errs.push(e.message));
 const $=s=>w.document.querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function until(f,ms,what){const t=Date.now();while(Date.now()-t<ms){let v=false;try{v=f()}catch(e){}if(v)return v;await wait(100)}fail('timeout waiting for '+what+' '+JSON.stringify(sent.map(s=>s.ev)))}
+async function until(f,ms,what){const t=Date.now();for(;;){const late=Date.now()-t>=ms;let v=false;try{v=f()}catch(e){}if(v)return v;if(late)break;await wait(100)}fail('timeout waiting for '+what+' '+JSON.stringify(sent.map(s=>s.ev)))}
 const count=ev=>sent.filter(s=>s.ev===ev).length;
 const phase=()=>w.eval('G&&G.phase');
 async function lockSecret(){
@@ -71,8 +72,10 @@ async function playOut(){
   await playOut();
   ok(count('game_start')===1&&count('game_end')===1,'practice: one game_start and one game_end');
   const pe=sent.find(s=>s.ev==='game_end');ok(pe.props.kind==='practice'&&pe.props.t>0,'practice game_end has kind and turns');
+  await until(()=>$('#ovClose'),8000,'result of a game with bots');ok(count('ad')===0,'no ad outside rated duels');
+  w.eval("HLAds.due=()=>true"); // the pacing has its own test (finished-game-ads)
   w.eval('closeOv();leaveGame()');await until(()=>w.eval('view')==='home',5000,'home');
-  // ---- Play duel with a fill-in opponent, then Play again, ad after the 2nd finished game
+  // ---- Play two duels with a fill-in opponent, with one ad at each result.
   w.eval('pmSel="s"');w.eval('render(true)');
   $('#playBtn').click();
   ok(count('play_tap')===1&&sent.find(s=>s.ev==='play_tap').props.m==='s','play_tap carries the mode code');
@@ -84,14 +87,15 @@ async function playOut(){
   const ge=sent.filter(s=>s.ev==='game_end'&&s.props.kind==='play');
   ok(ge.length===1&&ge[0].props.t>0&&(ge[0].props.won===0||ge[0].props.won===1),'Play: game_end has turns and won');
   ok(count('rated')===1,'rated fires once per rated game');
+  await until(()=>count('ad')>=2,8000,'ad after the first duel');
   await until(()=>$('#againBtn'),8000,'Play again button');$('#againBtn').click();
-  ok(count('again')===1,'again fires once');ok(count('ad')===0,'no ad after the first game');
+  ok(count('again')===1,'again fires once');ok(count('ad')===2,'Play again does not trigger a duplicate ad');
   await playOut();
   ok(count('rated')===2,'second rated');
+  await until(()=>count('ad')>=4,8000,'ad after the second duel');
   await until(()=>$('#ovX'),8000,'result sheet');$('#ovX').click();
-  await until(()=>count('ad')>=2,5000,'ad show and close');
   const ads=sent.filter(s=>s.ev==='ad').map(s=>s.props.s);
-  ok(ads.join()==='show,close','ad shown then closed, once each');
+  ok(ads.join()==='show,close,show,close','one show and close per completed game');
   await until(()=>w.eval('view')==='home',5000,'home');
   // ---- leave in the middle of a duel
   $('#playBtn').click();await until(()=>phase()==='play'||$('.key[data-k="4"]'),20000,'3rd game');await lockSecret();
@@ -104,10 +108,6 @@ async function playOut(){
   await until(()=>w.eval('view')==='home',5000,'home');
   $('#playBtn').click();await wait(100);w.eval('leaveGame()');
   await until(()=>count('qleave')===1,3000,'qleave');
-  // ---- Remove ads
-  $('#infoBtn').click();await wait(100);ok(!!$('#noAdsBtn'),'Remove ads shown in the app');
-  $('#noAdsBtn').click();await until(()=>count('noads')===1,3000,'noads bought');
-  ok(count('noads_tap')===1,'noads_tap fires once');
   // ---- every event: name in CHECK list, sid shape, props whitelist, size limit
   for(const s of sent){
     ok(ALLOWED.has(s.ev),'event "'+s.ev+'" is in the SQL CHECK list');

@@ -1,6 +1,7 @@
 // Matchmaking robustness: dead adverts, simultaneous hosts, client/channel reuse, ad timeout.
 const {JSDOM}=require('jsdom');const fs=require('fs');
-const raw=fs.readFileSync(''+(process.env.HLDIR||'/home/claude/hl')+'/site/index.html','utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+const raw=fs.readFileSync(SITE+'/index.html','utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 let hub={},created=0,checks=0,LAT=5;
 const chCount=()=>Object.values(hub).reduce((n,a)=>n+a.length,0);
 function makeFakeClient(){
@@ -30,11 +31,14 @@ function phone(name,ms,real){
   w.$=s=>w.document.querySelector(s);return w;
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const fail=m=>{console.log('FAIL match: '+m);process.exit(0)};
+const fail=m=>{console.log('FAIL match: '+m);process.exit(1)};
 const ok=(c,m)=>{checks++;if(!c)fail(m)};
 const st=P=>JSON.parse(P.eval('JSON.stringify({ph:G&&G.phase,n:G&&G.players.length,humans:G?G.players.filter(p=>!p.bot).length:0,host:isHost,code:code,view:view})'));
 const started=s=>(s.ph==='secrets'||s.ph==='play')&&s.n===2;
-async function until(P,f,ms){const t=Date.now();while(Date.now()-t<ms){let s=null;try{s=st(P)}catch(e){}if(s&&f(s))return s;await wait(50)}return null}
+// Time the PC spent on other programs: how late a 100 ms tick comes, minus this process's own work, so a slow game still counts as slow.
+let held=0;{const cpu=()=>{const u=process.cpuUsage();return (u.user+u.system)/1000};let t=Date.now(),c=cpu();
+  setInterval(()=>{const now=Date.now(),used=cpu(),late=now-t-100-(used-c);if(late>30)held+=late;t=now;c=used},100)}
+async function until(P,f,ms){const t=Date.now();for(;;){const late=Date.now()-t>=ms;let s=null;try{s=st(P)}catch(e){}if(s&&f(s))return s;if(late)return null;await wait(50)}}
 // a fake host that only advertises (nobody is behind the room)
 function advertiser(codes,max){
   const fc=makeFakeClient(),ch=fc.channel('hl-queue-v1');ch.subscribe();
@@ -59,15 +63,17 @@ function advertiser(codes,max){
     ok(s.host&&!/^(ZZZZ|YYYY|XXXX)$/.test(s.code),'(1) did not end up hosting');
     ok(A.eval('QFAIL.size')===2,'(1) QFAIL size '+A.eval('QFAIL.size'));
     console.log('info: 2 dead adverts then host, game started after '+dt+'ms (test timings: queue 300, join 1200 each, fill 900)');
-    // leave, press Play again: failed codes skipped, third (XXXX) is still tried once, then host
+    // Advertisements may arrive in any order. Mark the one not tried as failed, too.
     await A.eval('leaveGame()');await wait(300);
-    A.eval('QFAIL.set("XXXX",Date.now())');
+    const remaining = ['ZZZZ','YYYY','XXXX'].filter(code=>!deadTried.includes(code));
+    ok(remaining.length===1,'(1b) expected one untried advertisement');
+    A.eval(`QFAIL.set(${JSON.stringify(remaining[0])},Date.now())`);
     const seen2=[];const iv2=setInterval(()=>{try{const c=A.eval('code');if(c&&c!==seen2[seen2.length-1])seen2.push(c)}catch(e){}},30);
-    const t1=Date.now();A.$('#playBtn').click();
+    const t1=Date.now(),h1=held;A.$('#playBtn').click();
     const s2=await until(A,s=>s.host&&s.code&&s.view==='game',2500);
     clearInterval(iv2);
     ok(s2&&!seen2.some(c=>/^(ZZZZ|YYYY|XXXX)$/.test(c)),'(1b) skipped codes were tried again '+JSON.stringify(seen2));
-    ok(Date.now()-t1<1200,'(1b) hosting later than expected');
+    ok(Date.now()-t1-(held-h1)<1200,'(1b) hosting later than expected');
     ok(A.eval('(QFAIL.set("ZZZZ",Date.now()-121000),qFailed("ZZZZ"))')===false,'(1c) failed code not forgotten after 2 min');
     stop();await A.eval('leaveGame()');A.close();hub={};
   }
@@ -84,6 +90,8 @@ function advertiser(codes,max){
     await wait(1200);
     ok(st(A).code===sa.code&&st(B).code===sa.code,'(2) rooms changed after the match (loop?)');
     ok(!A.errs.length&&!B.errs.length,'(2) page errors '+A.errs.concat(B.errs));
+    await Promise.all([A.eval('leaveGame()'),B.eval('leaveGame()')]);
+    await wait(LAT+25); // Let in-flight mock-network deliveries settle before closing jsdom.
     A.close();B.close();hub={};
   }
   LAT=5;
@@ -104,29 +112,28 @@ function advertiser(codes,max){
     ok(A.eval('hbTimer')===null,'(4) hbTimer left behind');
     A.close();hub={};
   }
-  // 5) a hung native ad cannot block, and a late result cannot navigate twice
+  // 5) a hung native ad cannot block the result or navigate after the next round
   {
     const A=phone('d');await wait(300);
-    A.HL_TEST_AD_MS=250;
-    A.HLNative={showInterstitial:()=>new Promise(r=>setTimeout(r,900))};
-    A.eval('HLAds.games=1');
-    ok(A.eval('HLAds.can()'),'(5) ads not enabled in the test');
-    let navs=0;const t=Date.now();
-    await A.eval('HLAds.between()').then(()=>{navs++});
-    const dt=Date.now()-t;
-    ok(dt<700,'(5) between() waited '+dt+'ms for a hung ad');
-    await wait(1000);
-    ok(navs===1,'(5) navigated '+navs+' times');
+    let resolveAd,oldResult;A.HL_TEST_AD_WAIT=800;A.localStorage.setItem('hl-ad','{"n":9,"since":9}');A.localStorage.setItem('hl-wins','500');
+    A.HLNative={showInterstitial:current=>{oldResult=current;return new Promise(r=>{resolveAd=r})}};
+    A.eval("startSolo();hostStart();G.players=[byPid(PID),G.players.find(p=>p.pid!==PID)];G.turn=0;G.pub=1;G.phase='play';G.stage='show';update();G.players.slice(1).forEach(p=>{p.a=0});advance(G.seq);update()");
+    await wait(1200);
+    ok(typeof resolveAd==='function','(5) no automatic ad opportunity after a finished game');
+    ok(!A.$('#againBtn'),'(5) the result is there before the ad');await wait(900);
+    ok(A.$('#againBtn'),'(5) a hung ad blocked results');ok(!oldResult(),'(5) an ad may still come on top of the result');
+    A.eval('closeOv()');resolveAd(true);await wait(40);
+    ok(!A.$('#againBtn'),'(5) a late ad answer brought the result back');
     A.close();
   }
   // 6) real default timings, two dead adverts: worst case before a game starts
   {
     const A=phone('w',0,true);await wait(400);
     const stop=advertiser(['ZZZZ','YYYY'],A.eval('playMode().max'));
-    const t0=Date.now();A.$('#playBtn').click();
-    const s=await until(A,started,16000);const dt=Date.now()-t0;
+    const t0=Date.now(),h0=held;A.$('#playBtn').click();
+    const s=await until(A,started,16000);const late=Math.round(held-h0),dt=Date.now()-t0-late;
     ok(s,'(6) not started in 16s');
-    console.log('info: real defaults, 2 dead adverts then host: game started after '+dt+'ms');
+    console.log('info: real defaults, 2 dead adverts then host: game started after '+dt+'ms (plus '+late+'ms lost to other programs)');
     ok(dt<12000,'(6) worst case '+dt+'ms is over 12s');
     stop();A.close();
   }

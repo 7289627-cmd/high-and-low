@@ -1,5 +1,6 @@
 const {JSDOM}=require('jsdom');const fs=require('fs');
-const raw=fs.readFileSync('/home/claude/hl/site/index.html','utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+const raw=fs.readFileSync(SITE+'/index.html','utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 const hub={};
 function makeFakeClient(){
   return {
@@ -18,20 +19,20 @@ function makeFakeClient(){
   };
 }
 const all=[];
-function phone(name,online){
+function phone(name,online,times){
   const html=online?raw:raw.replace(/<script>window\.HL_CONFIG=[^<]*<\/script>/,'');
   const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'+name,
     beforeParse(w){
       if(online){const fc=makeFakeClient();w.supabase={createClient:()=>fc}}
-      w.HL_TEST_Q_MS=300;w.HL_TEST_FILL_MS=900;w.HL_TEST_QJOIN_MS=1500;if(!online)w.HL_NEED_NET=1;
+      w.HL_TEST_Q_MS=300;w.HL_TEST_FILL_MS=900;w.HL_TEST_QJOIN_MS=1500;Object.assign(w,times);if(!online)w.HL_NEED_NET=1;
     }});
   const w=dom.window;w.errs=[];w.addEventListener('error',e=>w.errs.push(e.message));
   w.$=s=>w.document.querySelector(s);all.push(w);return w;
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const fail=m=>{console.log('FAIL quick play: '+m);process.exit(0)};
+const fail=m=>{console.log('FAIL quick play: '+m);process.exit(1)};
 const st=P=>JSON.parse(P.eval('JSON.stringify({ph:G&&G.phase,n:G&&G.players.length,bots:G?G.players.filter(p=>p.bot===1&&p.hb===1).length:0,humans:G?G.players.filter(p=>!p.bot).map(p=>p.pid):[],host:isHost,code:code,pub:G&&G.pub})'));
-async function until(P,f,ms){const t=Date.now();while(Date.now()-t<ms){let s;try{s=st(P)}catch(e){s=null}if(s&&f(s))return s;await wait(100)}return null}
+async function until(P,f,ms){const t=Date.now();for(;;){const late=Date.now()-t>=ms;let s;try{s=st(P)}catch(e){s=null}if(s&&f(s))return s;if(late)return null;await wait(100)}}
 const started=s=>(s.ph==='secrets'||s.ph==='play')&&s.n===2;
 (async()=>{
   // a) one phone alone
@@ -43,24 +44,25 @@ const started=s=>(s.ph==='secrets'||s.ph==='play')&&s.n===2;
   if(/BOT/.test(A.$('#app').textContent))fail('(a) BOT tag visible');
   if(A.errs.length)fail('(a) page errors '+A.errs.join('|'));
   if(A.eval('LS.get("hl-session")'))fail('(a) public room saved a rejoin session');
-  // a2) Back in a game opens the leave flow (rated sheet or armed Leave), Back again closes the sheet or leaves
-  {const r1=A.eval('hlBack()');const sheet=A.eval('!$("#ov").hidden&&!!$("#stayBtn")'),armed=A.eval('ui.leaveArmed');
-   if(r1!==true||!(sheet||armed))fail('(a2) Back in game did not open the leave flow '+JSON.stringify([r1,sheet,armed]));
-   A.eval('hlBack()');await wait(300);
-   if(sheet){if(!A.eval('$("#ov").hidden')||A.eval('view')!=='game')fail('(a2) second Back should close the sheet and stay')}
-   else if(A.eval('view')!=='home')fail('(a2) second Back should leave the game')}
-  A.close();for(const k in hub)delete hub[k];
+  // a2) Back asks first in number picking, then leaves.
+  if(A.eval('hlBack()')!==true||!A.$('#quitBtn'))fail('(a2) Back in number picking did not ask');
+  else A.$('#quitBtn').click();
+  await wait(300);
+  if(A.eval('view')!=='home')fail('(a2) Back did not leave number picking');
+  for(const k in hub)delete hub[k]; // windows stay open: closing one with work still queued crashes jsdom
   // b) two phones
-  const P=phone('p',true),Q=phone('q',true);await wait(400);
-  P.$('#playBtn').click();await wait(600);Q.$('#playBtn').click();
-  const sp=await until(P,s=>started(s)&&s.humans.length===2,9000);
+  // Q starts once P's room is open, listens longer and gets longer to join, and P waits 20 s before a bot takes the seat. So a PC that stalls for seconds still pairs them.
+  const P=phone('p',true,{HL_TEST_FILL_MS:8000}),Q=phone('q',true,{HL_TEST_Q_MS:1200,HL_TEST_QJOIN_MS:3000});await wait(400);
+  P.$('#playBtn').click();if(!await until(P,s=>s.ph&&s.host,9000))fail('(b) first phone opened no room');
+  Q.$('#playBtn').click();
+  const sp=await until(P,s=>started(s)&&s.humans.length===2,20000);
   if(!sp)fail('(b) not started with both humans '+JSON.stringify([st(P),(()=>{try{return st(Q)}catch(e){return 'noQ'}})()])+P.errs+Q.errs);
   const sq=await until(Q,s=>s.ph==='secrets'||s.ph==='play',4000);
   if(!sq)fail('(b) second phone not in the game');
   if(!sp.host)fail('(b) first phone is not host');
   if(sq.host||sq.code!==sp.code)fail('(b) not the same room '+sp.code+' vs '+sq.code);
   if(P.errs.length||Q.errs.length)fail('(b) page errors '+P.errs.concat(Q.errs).join('|'));
-  P.close();Q.close();for(const k in hub)delete hub[k];
+  P.eval('leaveGame()');Q.eval('leaveGame()');await wait(300);for(const k in hub)delete hub[k];
   // c) rooms not available
   const C=phone('c',false);await wait(400);
   if(C.eval('roomState')==='ok')fail('(c) roomState unexpectedly ok');

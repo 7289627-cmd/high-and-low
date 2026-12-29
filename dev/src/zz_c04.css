@@ -2,9 +2,18 @@
 .btn.round.rep-btn{width:52px;min-width:52px;height:52px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--white);flex:none}
 .btn.round.rep-btn svg{width:24px;height:24px}
 .btn.round.rep-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-.btn.round.rep-btn.done{background:var(--green);opacity:1}
-.btn.round.rep-btn:disabled{cursor:default}
-.legal{display:flex;justify-content:center;gap:18px;font-size:14px;margin:6px 0 2px}
+.flag-btn svg{width:20px;height:20px}
+@media (max-width:480px){.status.fl{display:none}} /* no room beside the flag; a lost line still shows its own banner */
+.rp-bean{width:84px;margin:0 auto}
+.rp-bean svg{display:block;width:100%;height:auto}
+.rp-acts{display:grid;gap:12px;width:min(100%,280px);margin:4px auto 0}
+.rp-acts .btn{min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;text-decoration:none;box-sizing:border-box}
+.rp-acts a.btn{color:var(--ink)}
+.rp-row{justify-content:flex-start!important}
+.rp-row .lpic{width:34px;flex:none}
+.rp-row b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-to{font-size:14px;margin:4px 0 0;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:14px;margin:6px 0 2px}
 .legal a{text-decoration:underline;text-underline-offset:3px}
 .sheet .btn-row .link{font-size:15px;padding:8px 6px;align-self:center}
 .pw-bolt{width:18px;height:18px;vertical-align:-3px;margin-right:6px}

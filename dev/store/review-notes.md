@@ -1,112 +1,105 @@
-# App Review notes and rejection-risk list
+# Notes for the store reviewers
 
-Tags: [VERIFIED] read on the official page 2026-11-14. [UNVERIFIED] not confirmed on an official page. [GUESS] my judgement. Guideline text quoted from https://developer.apple.com/app-store/review/guidelines/ unless another link is given. Section 4.3 (copycat) and 4.2.x details beyond 4.2 and 4.2.2 were not in the text I could read.
+Checked against branch `release-web` on December 25, 2026. The parts about blocking, reporting and the first duel are for the second update (`team/hl-next2`); the terms step is only on `team/hl-next3`, which contains that update. None of them are in `release-web`: do not send this text with a build made from there.
 
-## 1. Text to paste into App Store Connect "Notes for Review" (also usable for Play "App access")
+## Only you can answer these
 
+1. **Name and phone number for Apple's contact box.** Apple asks for a name, an email and a phone number starting with + and the country code. [Apple: version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information)
+2. **Is the "I agree" step for the Terms in the build you submit?** It is built on `team/hl-next3`. If you submit an older build, delete the sentence about it below.
+3. **Trader status in both stores.** See risk 6. Google's deadline is February 1, 2027.
+4. **Is the Supabase project awake on the day you submit?** Only you can see the dashboard.
+
+The text below is for the iPhone app without ads. Google Play has no such box. The Android release of December 29, 2026 has ads, twenty hats and a one-tap report; change ADS and PLAYER SAFETY below if the next iPhone build has them too.
+
+The support email is filled in: support@liquidhorizongame.com. It is the one on the live support page.
+
+## Text to paste
+
+For App Store Connect, "Notes" under App Review. The limit is 4,000 bytes. [Apple: version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information)
+
+In Play Console, choose that nothing in the app is restricted. There is no login to explain. [Google: app content](https://support.google.com/googleplay/android-developer/answer/9859455)
+
+<!-- review-text -->
 ```
-High & Low is a free, anonymous number guessing game. There is no account, no login and no demo account is needed.
+High & Low is a number guessing game for two to six players. There is no account and no login, so no demo account is needed. Internet is required.
 
-How to reach a game in under 15 seconds:
-1. Open the app. Optionally type a nickname (a random one is used if blank).
-2. Tap the big "Play" button. Do not change the range.
-3. Within about 7 seconds an opponent is placed in the room and the game starts. Because few players are online during review, the opponent is usually a computer player. This is intended and disclosed: tap the small "i" button on the home screen, it says "Open seats in Play are filled by bots." The App Store description says the same.
-4. Pick a secret number on the pad, then follow the turn prompts: ask "higher or lower than X?" then guess. The slapstick cartoon knockout scenes (anvil, piano, number monster and so on) appear when a guess is right or hearts run out.
+START A DUEL
+1. Open the app. The first time, one screen asks you to agree to the Terms and Privacy Policy. Tap "I agree". Then tap Play. A nickname is optional.
+2. The number picker opens at once. An opponent joins while you pick, within about 12 seconds. If no other player is waiting, a computer player takes the seat. These computer players are not labelled during the match. This is disclosed under the "i" button on the home screen, in the privacy policy and in the store description. These matches count for rating.
+3. Pick a secret number and tap "Lock it in". A wheel picks who goes first. In the very first duel on a device against a computer player there is no wheel, and you go first.
+4. On your turn tap HIGHER or LOWER, set a number and tap Ask. When 10 or fewer numbers are left, pick one. A right guess knocks the other player out with a short slapstick cartoon (anvil, piano, banana peel and so on). There is no blood.
 
-To see multiplayer rooms alone: Home > "Play with friends" > "Host a game". In the lobby tap "+ Add a bot" to add computer players (they carry a BOT tag), then start. To test two real players, install on two devices and use the 4 letter room code or the invite link.
+SEE A FRIENDS ROOM ON ONE PHONE
+Go back to the home screen and tap "Play with friends". A room opens with a code and a QR code. Tap "+ Add a bot", then "Start game". Bots added this way carry a BOT tag. With two phones, tap "Play with friends" on both and type the first phone's code into the second.
 
-Internet is required. Without a connection the app shows a "no connection" screen. This is expected. The backend (Supabase realtime) is live for review.
+PLAYER SAFETY
+New players agree to the Terms before they can enter a nickname. The Terms forbid offensive names and harassment. There is no chat. Players can send six fixed reactions. The only text other players see is a nickname of up to 12 characters, and offensive names are replaced with "Bean". In every game against other people, and on its result, a flag opens Block and Report by email. Block hides that player's name and reactions on this device, and Play does not match the two again. Report by email opens the player's own mail app with the shown name, the room code and the time, addressed to support@liquidhorizongame.com. The same address is on the Support page inside the app.
 
-Chat: there is no chat. Players can only send one of six fixed emoji taunts.
-User names: players choose a 12 character nickname which other players in the same game can see. Public Play filters offensive names with a word list, and abusive names can be reported from [FILL IN: see risk R1].
-Ads (app builds): a full screen ad can appear after every second finished game, never during a game. In the Settings "i" sheet there is "Remove ads" (one time purchase). [Delete the sentence if ads or the purchase are not in this build]
-Privacy policy and terms are linked from the "i" sheet and from the store page.
-Support contact: [FILL IN support email]
+ADS
+This build shows no ads.
+
+There is nothing to buy in the app. Coins and hats come only from winning.
+
+Privacy, Terms and Support are under the "i" button. Contact: support@liquidhorizongame.com
 ```
 
-Why each line is there:
-- "No login": avoids a request for demo credentials (Apple 2.1(a) asks for demo account info only if the app includes a login, [VERIFIED]).
-- "Backend is live": Apple asks you to "Enable backend services so that they're live and accessible during review" (2.1, [VERIFIED]). See R3.
-- The bot sentence: reviewers who see an opponent named like a human who never chats may wonder. Hidden fill-ins carry no BOT tag in game (`p.bot&&!p.hb` in `src/main.js`), so the tell is the "i" sheet, the store description and these notes.
+## What could go wrong, most likely first
 
-## 2. Where bots are disclosed today (and where they are not)
+### 1. Nicknames and blocking
 
-| Place | Status |
+Apple wants four things when players can see each other's words: a filter, a way to report, a way to block, and contact details. [Apple guideline 1.2](https://developer.apple.com/app-store/review/guidelines/#1.2)
+
+Google also wants players to accept the terms before posting, and an in-app block button when two players meet one on one. [Google: user-generated content](https://support.google.com/googleplay/android-developer/answer/9876937)
+
+| Asked for | Today |
 |---|---|
-| "i" sheet on home: "Open seats in Play are filled by bots." (`src/main.js`, `infoBtn` handler) | Disclosed |
-| `site/privacy.html` section "Bots": "When you tap Play, empty seats are filled by computer players." | Disclosed |
-| Friends lobby: bots added by the host show a BOT tag | Disclosed |
-| In a Play game, hidden fill-in bots (`hb:1`) show no BOT tag, they have human style names (`nmMake`) and taunt (`botlife.js`) | Not tagged, by owner decision (hidden fill-ins allowed) |
-| Rating: `eloApply` runs for a 2 player public game even if the opponent is a fill-in, so rating can move after a game against a bot | Not disclosed anywhere beyond the generic bot line |
-| Store description | Added in `listing.md` |
+| Filter | Yes. Strict in Play, lighter in friends rooms |
+| Report | Yes. One tap sends us the shown name. By email too, for longer stories |
+| Block | Yes, on this phone. It follows a random ID, so a reinstalled app counts as a new player |
+| Contact | Yes. Email on the Support page |
+| Accept terms first (Google) | Yes in store builds from `team/hl-next3`. One tap the first time the app opens, for everyone, also people who played before. The Terms are in English only |
 
-[DECISION] To lower reviewer and user complaint risk, either (a) add one more sentence to the description and notes: "Rated matches can be against computer players", already included in the notes above in spirit, or (b) show a BOT tag after the game ends. Do not change gameplay for review. The owner standing rule is hidden fill-in bots are allowed, so this file only keeps the disclosure strong.
+Neither page says whether a short nickname alone counts. Somebody has to read the support mailbox, or reports go unanswered. `safety.md` has the details and what is still open.
 
-## 3. Likely rejection reasons and mitigations
+### 2. Computer players that look like people
 
-Ordered by my estimate of likelihood for this app [GUESS].
+Apple bans misleading features and wants new features described in the notes. [Apple guideline 2.3.1](https://developer.apple.com/app-store/review/guidelines/#2.3.1) The text above says it openly. Leave that part in.
 
-### R1. Guideline 1.2 User-Generated Content (Apple)
-- Rule ([VERIFIED]): apps with UGC must include "A method for filtering objectionable material", "A mechanism to report offensive content and timely responses", "The ability to block abusive users", and "Published contact information". Also "random or anonymous chat" experiences "may be removed".
-- This app: strangers matched at random see a nickname (12 chars) and fixed emoji. No chat. But the nickname is free text shown to strangers.
-- Gaps found in the code: filter exists only in public Play (`tameName`, a 25 word list, matches substrings after stripping non letters), not in friends rooms; no Report button; no Block; no published contact email in the app (privacy page says "contact address on the game's store page").
-- Mitigations, in order of effort: (1) Publish a support email on the website and in the store fields. (2) Apply `tameName` to friends rooms too, and add look-alike checks (leetspeak). (3) Add a "Report" action on the result sheet that records the opponent's player id (a small `events`-like table) and a "Block" that skips that id in `quickPlay` matching, kept hidden inside existing sheets so it adds no new UI labels beyond one word. (4) In the review notes explain there is no free text chat and the nickname is the only UGC.
-- [DECISION] items 2 and 3 are code changes outside this documents-only task. Without them expect a 1.2 rejection or a question from the reviewer; Apple may accept a written explanation, which is [UNVERIFIED].
+### 3. "It is just a website"
 
-### R2. Guideline 4.2 Minimum Functionality ("repackaged website") 
-- Rule ([VERIFIED]): "Your app should include features, content, and UI that elevate it beyond a repackaged website."
-- This app: the game is a single HTML file (`site/index.html`) wrapped as an app. Risk is real for thin wrappers.
-- Mitigations: ship native bits that the wrapper already plans (`HLNative` ads, in-app purchase), haptics (`buzz` in code), app icon, splash, offline screen, and say in the notes that gameplay (rated matchmaking, realtime rooms, animations, sound) is the product. Also bundle all fonts, sounds and art inside the app instead of loading them from the website [GUESS: not checked whether the wrapper does this]. Test in airplane mode: the app should open to the "no connection" screen, not a blank page or a browser error.
+Apps must be more than a repackaged website. [Apple guideline 4.2](https://developer.apple.com/app-store/review/guidelines/#4.2) In your favour: the game, sounds and languages are inside the app, it has haptics, and online rooms are the point of it. Say this only if they ask.
 
-### R3. Guideline 2.1 App Completeness: backend must be live
-- Rule ([VERIFIED]): "Enable backend services so that they're live and accessible during review."
-- Risk: Supabase project paused or rate limited during review means Play and rooms show an error. Free tier projects can pause when inactive [UNVERIFIED, check the Supabase dashboard].
-- Mitigations: check the project is active on the submission day, run `timeout 200 node mp_web.js`-style smoke test against production, keep the notes line about internet. Fallback exists: if the queue is unavailable the game starts a public round with bots (`startSolo(true)` in `quickPlay`), so Play still opens a game.
+### 4. Another high-low game
 
-### R4. Apple 2.5.18 Advertising
-- Rule ([VERIFIED]): ads must be appropriate for the app's age rating (13+ here), interstitials "must clearly indicate that they are an ad", "must not manipulate or trick users", "must provide easily accessible and visible close/skip buttons", and apps with ads "must let users report inappropriate or age-inappropriate ads".
-- Mitigations: use only AdMob formats that provide close and report (standard behavior [GUESS]), set the AdMob maximum ad content rating to match 13+ [GUESS: setting names differ], never show an ad during a game (already enforced in `HLAds.between`), and make sure the ad closes back to the home screen without a freeze (the code awaits `showInterstitial()`, so a failed ad promise must resolve; it catches errors).
+Apple turns down apps that cannot be told apart from what is already there. [Apple guideline 4.3](https://developer.apple.com/app-store/review/guidelines/#4.3) Several games have "High" and "Low" in the name. Friends rooms and the twelve knockouts are what makes this one different, so show them first.
 
-### R5. Guideline 3.1.1 In-App Purchase: restore
-- Rule ([VERIFIED]): apps need "a restore mechanism for any restorable in-app purchases", and purchases must not use outside mechanisms to unlock features.
-- Gap: `HLAds.sync()` checks ownership at launch, but the "i" sheet has no "Restore purchases" button (it only shows "Remove ads" while not owned). Apple reviewers often look for it.
-- Mitigation: [DECISION] add a Restore button in the "i" sheet when `HLNative.ownsNoAds` exists, or make sure `ownsNoAds` runs on every launch and mention it in the notes. Apple 2.1(b) also requires IAP to be "complete, up-to-date, visible to the reviewer and functional" ([VERIFIED]), so create the product in App Store Connect and attach it to the version before submitting. If the first release has no purchase, remove the "Remove ads" mention.
+### 5. Ads
 
-### R6. Guideline 5.1.1 and 5.1.2 Privacy
-- Rules ([VERIFIED]): privacy policy link in the metadata and inside the app; the policy must explain collection, uses, retention, deletion and how to request it; consent for data collection; no tracking without ATT permission.
-- Gaps: policy lacks a contact email on the page itself, a retention period, and the ad provider's name (it promises to name one). Fix the policy before submission. App Privacy labels must match `privacy-answers.md`.
-- If you answer "tracking: no" but the ad SDK can access IDFA, reviewers may flag a mismatch. Keep ATT off and IDFA unused, or declare tracking and show the ATT prompt.
+- Apple: the ad must fit the age rating, be clearly an ad, have a close button that is easy to hit, and there must be a way to report a bad ad. [Apple guideline 2.5.18](https://developer.apple.com/app-store/review/guidelines/#2.5.18) The Support page has "Report an ad".
+- Google: no full-screen ad during play or at the start of a level. It must close within 15 seconds, unless it does not interrupt anything, such as after a score screen. [Google: ads policy](https://support.google.com/googleplay/android-developer/answer/9857753) Ours opens after the knockout and before the result.
+- Google also warns against too many ads. [Google: interstitial guidance](https://support.google.com/admob/answer/6066980) Ours: none in the first four rated duels, then at most every second one, three minutes apart, eight a day, never on a new hat or rank, never in friends rooms.
 
-### R7. Metadata accuracy and copycat names (Apple 5.2, 2.3.x)
-- Rule ([VERIFIED] 5.2): avoid "misleading, false, or copycat names and metadata". Several apps use "High Low" names, see `listing.md`. A bare "High & Low" title is the highest risk.
-- Mitigation: the "High & Low: Number Duel" style name; screenshots show only real UI; no "#1" or "number one" claims; no mention of other apps' names.
+### 6. Dates and declarations
 
-### R8. Apple 1.1.2 and screenshot content
-- Rule ([VERIFIED]): "Realistic portrayals of people or animals being killed, maimed, tortured, or abused" are not allowed. Also 2.3.8 says screenshots should adhere to a 4+ rating, for example no "gruesome death".
-- Mitigation: the death scenes are cartoon objects falling on cartoon beans. In the review notes call them "slapstick cartoon knockouts". Use mild frames in screenshots. Rate honestly (Frequent cartoon violence, `age-rating.md`).
+- **Google trader status by February 1, 2027.** Missing it can block updates and remove the app. From March 1, a personal account that is a trader has its address and phone number shown to everyone. Income from ads points towards trader. [Google: trader status](https://support.google.com/googleplay/android-developer/answer/17594752)
+- **Apple trader status** has to be declared even if you do not sell in the EU. [Apple: trader requirements](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements)
+- **Google testers.** A personal account made after November 13, 2023 needs 12 testers opted in for 14 days in a row, then you apply. The answer usually takes 7 days or less. [Google: testing requirement](https://support.google.com/googleplay/android-developer/answer/14151465)
 
-### R9. Google Play: target audience and ads, closed testing
-- Target audience and Families: see `age-rating.md` section 4. Wrong answers lead to a policy flag.
-- A new personal developer account must run a closed test with at least 12 opted-in testers for 14 continuous days before it can apply for production access ([VERIFIED] https://support.google.com/googleplay/android-developer/answer/14151465). Google usually answers the production application within 7 days ([VERIFIED]). Plan 3 weeks for Android.
-- Data safety must match code and AdMob disclosures ([VERIFIED] https://support.google.com/googleplay/android-developer/answer/10787469).
-- Play UGC policy page could not be opened here, so what Play requires for nicknames (report or block tools) is [UNVERIFIED]. Read https://support.google.com/googleplay/android-developer/answer/9876937 before submission and treat R1 as applying on Play too.
+### 7. Forms that must match the build
 
-### R10. Account rules that do not apply today
-- 4.8 Login Services applies only if third party login is the main login. There is no login, so it does not apply ([VERIFIED] text: it covers apps "offering third-party or social login as the primary account login").
-- 5.1.1(v): account deletion in app applies only if the app supports account creation. It does not today ([VERIFIED]). It will apply if guest accounts are added (`supabase/schema.sql` is prepared for this). Say "no accounts" in the notes.
+- **Privacy.** Both stores want the data the ad company collects listed too. [Apple: app privacy](https://developer.apple.com/app-store/app-privacy-details/), [Google: data safety](https://support.google.com/googleplay/android-developer/answer/10787469) The iPhone app sends no play statistics. The Android app does. So the two forms are not the same. See `privacy-answers.md`.
+- **Age rating.** Every match ends in a cartoon knockout, so "frequent cartoon violence" is the honest answer. Apple gives that 13+. [Apple: age ratings](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions)
+- **Privacy policy** must be linked in the store and inside the app. [Apple guideline 5.1.1](https://developer.apple.com/app-store/review/guidelines/#5.1.1) It is under "i".
 
-### R11. Content that could surprise a reviewer
-- Emoji taunt "🙏" and "😈": fine.
-- Coin and power system: coins come only from winning, cannot be bought. Apple 3.1.1 and 5.3 would matter if coins were sold or if a lottery element existed ([VERIFIED]). Keep it that way; do not add paid coins without re-reading 3.1.1 (coins may not expire).
-- Wheel that decides who goes first: it is a turn order animation, not gambling. Say so in the notes if asked.
+### 8. The online service must be running
 
-## 4. Quick reviewer FAQ (keep ready for a reply in Resolution Center)
+Apple asks you to have it live during the review. [Apple: before you submit](https://developer.apple.com/app-store/review/guidelines/#before-you-submit) Before you submit, play one friends room between two phones. If the service is down, Play still gives a match against a computer player, but friends rooms cannot connect.
 
-| Question | Answer |
-|---|---|
-| Is the opponent a real person? | In Play, if no real player is waiting for a few seconds, a computer player fills the seat. The About sheet and the description say so. In friends rooms players are real, plus any bots the host adds (tagged). |
-| Is there chat or free text between users? | No. Only a 12 character nickname and six fixed emoji. |
-| Is there an account? | No. A random id is kept on the device. |
-| What data is sent? | Nickname and moves to other players in the same room, anonymous play events with a random id to our Supabase project, ad SDK data in app builds. See the App Privacy labels. |
-| Is it for children? | No. Target is 13 and older. |
-| Does the app need internet? | Yes, stated in the description and shown by an on-screen message when offline. |
+## Short answers if a reviewer writes back
+
+- **Is the opponent real?** In Play, a computer player takes the seat if nobody else is waiting. The "i" button, the privacy policy and the store text say so. In friends rooms, added bots carry a BOT tag.
+- **Can players chat?** No. One nickname and six fixed reactions.
+- **Is there an account?** No. Rating, coins and hats stay on the phone.
+- **What does the app send?** To other players in the same game: nickname, look, rating, coin count, moves and reactions. On Android it also sends play statistics with a random id. With ads on, Google's ad service collects its own data.
+- **Is it for children?** No, 13 and up.
+- **Is the wheel gambling?** No. It only shows who goes first.

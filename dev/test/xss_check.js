@@ -1,7 +1,8 @@
 // Security check: a malicious player sends poisoned data as a fake host and as a joiner.
 // Pass = no injected element ever appears in a victim's page and no page crashes into a blank screen.
 const {JSDOM}=require('jsdom');const fs=require('fs');
-let html=fs.readFileSync('/home/claude/hl/site/index.html','utf8');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+let html=fs.readFileSync(SITE+'/index.html','utf8');
 html=html.replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 const hub={};
 function client(){return{channel(name){const subs=hub[name]||(hub[name]=[]);const me={handlers:[],name};const ch={on(t,f,cb){me.handlers.push({event:f.event,cb});return ch},subscribe(cb){subs.push(me);setTimeout(()=>cb&&cb('SUBSCRIBED'),10);return ch},send(m){subs.forEach(o=>{if(o===me)return;o.handlers.forEach(h=>{if(h.event===m.event)setTimeout(()=>h.cb({event:m.event,payload:JSON.parse(JSON.stringify(m.payload))}),5)})});return Promise.resolve('ok')},_me:me};return ch},removeChannel(){return Promise.resolve('ok')}}}
@@ -117,5 +118,5 @@ function evil(phase,stage,victim){const P=(pid,extra)=>Object.assign({pid,name:X
   }
   console.log(fails.length?'FAIL security: '+[...new Set(fails)].join(', '):'PASS security (no injected markup)');
   console.log('victim errors:',[...new Set(V.errs)].slice(0,6));console.log('host errors:',[...new Set(H.errs)].slice(0,6));
-  process.exit(0);
+  process.exit(fails.length?1:0);
 })();

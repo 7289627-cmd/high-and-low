@@ -11,9 +11,9 @@ import os, sys, re, time, json, socket, subprocess, pathlib
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
-SITE = HERE.parent / 'site'
+SITE = HERE.parent / 'site' if (HERE.parent / 'site').is_dir() else HERE.parent.parent  # working copy, or the repo root
 SHOTS = HERE / 'shots'
-CHROME = '/usr/bin/google-chrome'
+CHROME = next((c for c in ('/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe') if os.path.exists(c)), None)  # None: Playwright's own Chromium
 VIEWPORTS = [(320, 568), (360, 640), (375, 667), (375, 553), (390, 664), (390, 844), (430, 932), (768, 1024), (1280, 800)]
 SHOT_VPS = {(390, 844), (320, 568)}
 if os.environ.get('HL_VPS'):  # e.g. HL_VPS=320x568,360x640 (all of them get full scenes and screenshots)
@@ -242,6 +242,13 @@ def free_port():
     return p
 
 
+def serve(port):
+    """The plain `-m http.server` refuses connections when the PC is busy: its line holds only 5."""
+    return subprocess.Popen([sys.executable, '-c', 'import sys,http.server as h;S=h.ThreadingHTTPServer;S.request_queue_size=128;'
+                             'S(("127.0.0.1",int(sys.argv[1])),h.SimpleHTTPRequestHandler).serve_forever()', str(port)],
+                            cwd=str(SITE), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def font_files():
     """Locate local copies of the two web fonts (so layout matches production)."""
     cands = [os.environ.get('HL_FONT_DIR', ''),
@@ -265,8 +272,7 @@ def main():
     if not fonts:
         warn('real fonts not found locally: layout measured with fallback fonts (set HL_FONT_DIR)')
     port = free_port()
-    srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1'],
-                           cwd=str(SITE), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    srv = serve(port)
     base = f'http://127.0.0.1:{port}'
     try:
         for _ in range(50):
@@ -289,7 +295,7 @@ CSS_FONTS = ('@font-face{font-family:"Bagel Fat One";src:url(https://fonts.gstat
 def run(base, fonts):
     msgs = []  # console errors / page errors / csp
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--disable-background-networking', '--disable-component-update', '--no-first-run'])
+        b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--disable-gpu', '--disable-background-networking', '--disable-component-update', '--no-first-run'])
         try:
             for vp in VIEWPORTS:
                 if time.time() - T0 > BUDGET_S:
@@ -323,6 +329,8 @@ def run(base, fonts):
                 for c in csp:
                     msgs.append(f'[{vp[0]}x{vp[1]}] CSP violation: {c}')
                 ctx.close()
+            steady_picker(b, base, fonts)
+            small_print(b, base, fonts)
         finally:
             b.close()
     for m in dict.fromkeys(msgs):
@@ -333,12 +341,12 @@ def run(base, fonts):
     finish()
 
 
-def handle_routes(ctx, base, fonts):
+def handle_routes(ctx, base, fonts, supabase=FAKE_SUPABASE):
     def route(r):
         u = r.request.url
         if u.startswith(base) or u.startswith('data:') or u.startswith('blob:'):
             if '/vendor/supabase-' in u:
-                return r.fulfill(status=200, content_type='application/javascript', body=FAKE_SUPABASE)
+                return r.fulfill(status=200, content_type='application/javascript', body=supabase)
             return r.continue_()
         key = re.sub(r'\?.*', '', u)
         outside[key] = outside.get(key, 0) + 1
@@ -351,6 +359,81 @@ def handle_routes(ctx, base, fonts):
                                  headers={'access-control-allow-origin': '*'})
         return r.abort()
     ctx.route('**/*', route)
+
+
+def steady_picker(b, base, fonts):
+    """The number is picked while the line comes up and the rival sits down. 'Lock it in' may not move meanwhile:
+    the words for "offline" and "live" are long in some languages and once pushed the header into a second row."""
+    slow = FAKE_SUPABASE.replace("cb('SUBSCRIBED')},10)", "cb('SUBSCRIBED')},900)")
+    assert slow != FAKE_SUPABASE
+    for lang, w, h in (('ja', 320, 568), ('ja', 360, 640), ('fr', 320, 568), ('pt-BR', 360, 640)):
+        tag = f'[{w}x{h} {lang}]'
+        ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, device_scale_factor=1)
+        # the line is up after about a second and the rival comes well after that, so both changes happen while the button is watched
+        ctx.add_init_script(INIT + f"\nwindow.HL_TEST_FILL_MS=2500;try{{localStorage.setItem('hl-language','{lang}')}}catch(e){{}}")
+        handle_routes(ctx, base, fonts, slow)
+        pg = ctx.new_page()
+        try:
+            pg.goto(base + '/index.html', wait_until='load')
+            pg.evaluate("document.fonts?document.fonts.ready.then(()=>1):1")
+            pg.wait_for_selector('#playBtn')
+            pg.wait_for_timeout(1500)
+            pg.tap('#playBtn')
+            pg.wait_for_selector('#lockBtn')
+            seen, joined, alone = [], None, False  # every height the button had, until 1 s after the rival sat down
+            t = time.time()
+            while time.time() - t < 20 and not (joined and time.time() - joined > 1):
+                y, on, n = pg.evaluate("[Math.round(document.querySelector('#lockBtn').getBoundingClientRect().top),connected,G?G.players.length:0]")
+                if not seen or seen[-1][0] != y:
+                    seen.append((y, 'live' if on else 'offline', n))
+                alone = alone or (on and n < 2)
+                if n > 1 and not joined:
+                    joined = time.time()
+                pg.wait_for_timeout(50)
+            check(joined, f'{tag} no rival sat down while the number was picked')
+            check(alone, f'{tag} the line was never up before the rival came, so this proves nothing')
+            check(len(seen) == 1, f"{tag} 'Lock it in' moves while a number is picked: {seen}")
+        except Exception as e:
+            fail(f'{tag} picker test crashed: {type(e).__name__}: {str(e)[:200]}')
+        ctx.close()
+    lap('steady picker')
+
+
+def small_print(b, base, fonts):
+    """Two things only a real layout shows, in every language: the two links of the store build's Terms question do not take each other's taps,
+    and the words on the props of the winter knockouts stay on their flag, sign and ice block."""
+    terms = (HERE.parent / 'app/native/terms.js').read_text(encoding='utf-8')
+    for lang in ['en'] + sorted(f.stem for f in (HERE.parent / 'src/locales').glob('*.json')):
+        for w, h in ((320, 568), (360, 640)):
+            tag = f'[{w}x{h} {lang}]'
+            ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, device_scale_factor=1, bypass_csp=True)
+            ctx.add_init_script(INIT + f"\ntry{{localStorage.setItem('hl-language','{lang}')}}catch(e){{}}")
+            handle_routes(ctx, base, fonts)
+            pg = ctx.new_page()
+            try:
+                pg.goto(base + '/index.html', wait_until='load')
+                wait_for(pg, "roomState==='ok'")
+                pg.evaluate("s=>{const m={};new Function('module',s)(m);m.exports.createTerms({window,keys:[],exit(){}}).start()}", terms)
+                pg.evaluate("document.fonts.ready.then(()=>1)")
+                pg.wait_for_timeout(200)
+                wrong = pg.evaluate("""()=>{const o=[];for(const a of document.querySelectorAll('.terms-ask a'))for(const r of a.getClientRects())if(r.width>8)for(const y of [r.top+2,r.bottom-2]){
+                    const e=document.elementFromPoint(r.left+r.width/2,y);if(e!==a)o.push(a.getAttribute('href')+' at '+Math.round(y-r.top)+' of '+Math.round(r.height)+' px')}return o}""")
+                check(not wrong, f'{tag} Terms question: a tap on a link hits something else: {wrong}')
+                check(pg.evaluate("document.querySelector('#termsOk').getBoundingClientRect().bottom<=innerHeight"), f'{tag} Terms question: the button is below the screen')
+                if w > 320:
+                    continue  # a prop keeps its size on every phone
+                pg.evaluate("()=>{document.querySelector('#termsOk').click();NAME='Maya';startSolo(true);G.phase='play';G.sub=[]}")
+                pg.add_script_tag(url=base + '/winter.js')
+                for kind, box, lo, hi in (('snowball', '0 0 76 86', 10.5, 69.5), ('snowman', '0 0 80 44', 5, 75), ('icicle', '0 0 134 156', 6, 128)):
+                    words = pg.evaluate("""([k,box])=>{showScene(k,G.players[0],'','',60000);const o=[...document.querySelectorAll(`.stage svg[viewBox="${box}"] text`)].map(e=>{const r=e.getBBox();return [e.textContent,r.x,r.x+r.width]});closeOv();return o}""", [kind, box])
+                    check(words, f'{tag} {kind}: no word found on its prop')
+                    for word, x0, x1 in words:
+                        check(x0 >= lo and x1 <= hi, f'{tag} {kind}: "{word}" goes from {x0:.0f} to {x1:.0f}, its prop from {lo} to {hi}')
+            except Exception as e:
+                fail(f'{tag} small print test crashed: {type(e).__name__}: {str(e)[:200]}')
+            finally:
+                ctx.close()
+    lap('small print')
 
 
 def walk(pg, base, vp):
@@ -436,6 +519,7 @@ def walk(pg, base, vp):
         warn(f'{tag} ask slider not shown (turn was not ours)')
 
     # death scenes: force each kind through the real showScene() renderer
+    wait_for(pg, "!!SCENES.snowman", 15000)  # the winter ones come in a file of their own
     kinds = pg.evaluate("Object.keys(SCENES)")
     sample = kinds if vp in SHOT_VPS else kinds[:2]
     for i, k in enumerate(sample):
@@ -475,6 +559,7 @@ def finish():
         for f in fails:
             print('  ' + f)
         print('FAIL real browser: ' + fails[0] + (f' (+{len(fails)-1} more)' if len(fails) > 1 else ''))
+        sys.exit(1)
     else:
         print(f'PASS real browser ({checks} checks)')
 

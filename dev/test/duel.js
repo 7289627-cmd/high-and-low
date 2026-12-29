@@ -1,7 +1,8 @@
 /* Play (rated 1v1 duel) tests. Prints one line: PASS duel (N checks) or FAIL duel: ...
    Phones are jsdom pages that share a fake realtime hub. Windows are never closed; games are left instead. */
 const {JSDOM}=require('jsdom');const fs=require('fs');
-const raw=fs.readFileSync(__dirname+'/../site/index.html','utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+const raw=fs.readFileSync(SITE+'/index.html','utf8').replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 const hub={};
 function makeFakeClient(){
   return {
@@ -30,10 +31,10 @@ function phone(opts){
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let checks=0;
-const fail=m=>{console.log('FAIL duel: '+m);process.exit(0)};
+const fail=m=>{console.log('FAIL duel: '+m);process.exit(1)};
 const chk=(c,m)=>{checks++;if(!c)fail(m)};
 const J=(P,s)=>JSON.parse(P.eval('JSON.stringify('+s+')'));
-async function until(f,ms){const t=Date.now();while(Date.now()-t<ms){let v=null;try{v=f()}catch(e){}if(v)return v;await wait(80)}return null}
+async function until(f,ms){const t=Date.now();for(;;){const late=Date.now()-t>=ms;let v=null;try{v=f()}catch(e){}if(v)return v;if(late)return null;await wait(80)}}
 const expDelta=(me,oe0,n,won,max)=>{const oe=Math.min(me+300,Math.max(me-300,oe0));const ex=1/(1+Math.pow(10,(oe-me)/400)),k=n<10?40:28,mult=max===10000?1.5:max===100000?2:1;
   let d=Math.round(k*((won?1:0)-ex)*(won?mult:1));if(won&&d<1)d=1;if(!won&&d>-1)d=-1;return d};
 
@@ -236,7 +237,6 @@ function rate(P,o){
   await startDuel();
   let r0=elo(),n0=A.eval('LS.get(LSK("hl-elo-n"))|0');
   A.$('#leaveBtn').click();await wait(150);
-  if(A.eval('view')==='game'){chk(!A.$('#stayBtn'),'confirmation sheet shown before play starts');A.$('#leaveBtn').click();await wait(400)}
   chk(A.eval('view')==='home'&&elo()===r0&&(A.eval('LS.get(LSK("hl-elo-n"))|0'))===n0,'leaving during secrets cost rating '+elo());
   // (e2) mid-game: sheet, keep playing, then leave
   await startDuel();
@@ -266,14 +266,20 @@ function rate(P,o){
   chk(A.eval('LS.get(LSK("hl-elo-n"))')===n0+1&&A.eval('LS.get(LSK("hl-elo-g"))')===gid,'leaving did not count exactly one game');
   chk(A.eval('eloLast.d')===-stake,'eloLast mismatch');
   chk(A.eval("LS.get(LSK('hl-pend'))")===null,'Leave sheet did not clear the pending record');
-  // (e3) knocked out: no stake, no loss
+  // (e3) knocked out: the duel is decided, so leaving during the scene is the loss it would have been, taken once and without a second warning
   await startDuel();chk(await lockIn(),'game 3 did not reach play');
-  r0=elo();A.eval('byPid(PID).a=0');
+  r0=elo();const lose3=A.eval('eloAtStake()'),n3=A.eval('LS.get(LSK("hl-elo-n"))');chk(lose3>0,'no stake before the knockout');A.eval('byPid(PID).a=0');
   chk(A.eval('eloAtStake()')===0,'stake while knocked out');
   A.$('#leaveBtn').click();await wait(200);
-  chk(!A.$('#stayBtn'),'confirmation sheet shown after being knocked out');
-  if(A.eval('view')==='game'){A.$('#leaveBtn').click();await wait(400)}
-  chk(A.eval('view')==='home'&&elo()===r0,'leaving after knock out cost rating '+(r0-elo()));
+  chk(A.$('#quitBtn')&&!A.$('.stake'),'leaving after being knocked out should show confirmation without a rating warning');
+  A.$('#quitBtn').click();await wait(400);
+  chk(A.eval('view')==='home'&&elo()===r0-lose3&&A.eval('LS.get(LSK("hl-elo-n"))')===n3+1,'leaving after the knockout: the loss of '+lose3+' became '+(r0-elo()));
+  // (e4) the winner leaves during the scene: the win counts
+  await startDuel();chk(await lockIn(),'game 4 did not reach play');
+  {const o4=J(A,'G.players.find(p=>p.pid!==PID)'),want=expDelta(elo(),o4.el,A.eval('LS.get(LSK("hl-elo-n"))'),true,100);r0=elo();
+    A.eval('G.players.find(p=>p.pid!==PID).a=0');A.$('#leaveBtn').click();await wait(200);
+    chk(!A.$('.stake'),'the winner is warned about a loss');A.$('#quitBtn').click();await wait(400);
+    chk(elo()===r0+want,`the winner left the scene: ${elo()-r0} instead of ${want}`)}
   // (d)(f) forced results: win
   async function finish(win){
     await startDuel();chk(await lockIn(),'result game did not reach play');
@@ -322,8 +328,9 @@ function rate(P,o){
   B.eval('G.phase="over";G.win="x"');await wait(300);
   chk(B.eval('myElo()')===1200,'friends game loss changed the rating');
   B.eval('G.phase="play"');B.$('#leaveBtn')&&B.$('#leaveBtn').click();await wait(200);
-  chk(!B.$('#stayBtn'),'friends room shows the leave-duel sheet');
-  await B.eval('leaveGame()');chk(B.eval('myElo()')===1200,'leaving a friends game changed the rating');
+  chk(B.$('#quitBtn')&&!B.$('.stake'),'friends room should show confirmation without a rating warning');
+  B.$('#quitBtn').click();await wait(200);
+  chk(B.eval('view')==='home'&&B.eval('myElo()')===1200,'leaving a friends game should return home without changing rating');
   chk(!B.errs.length,'page errors in friends phone '+B.errs.join('|'));
 
   /* ---------- (i) quit-dodge, opponent leaves, floor, clamp ---------- */
@@ -349,7 +356,9 @@ function rate(P,o){
       chk(U.eval("LS.get(LSK('hl-pend'))")===null,'pending record written for '+lab);
     }
     U.eval(`${play.replace(/pg1/g,'pg4')}eloPend();byPid(PID).a=0;eloPend()`);
-    chk(U.eval("LS.get(LSK('hl-pend'))")===null,'knocked out player keeps a pending record');
+    chk(U.eval("LS.get(LSK('hl-pend')).gid")==='pg4','the saved loss went away with the knockout');
+    U.eval(`LS.del(LSK('hl-pend'));${play.replace(/pg1/g,'pg7')}eloPend();G.players[1].a=0;eloPend()`);
+    chk(U.eval("LS.get(LSK('hl-pend'))")===null,'the winner keeps a saved loss');
     // host lost / host left: leaveGame clears it without a cost
     U.eval(`LS.set(LSK('hl-elo'),1000);LS.del(LSK('hl-elo-g'));${play.replace(/pg1/g,'pg5')}eloPend();eloSkip=true`);
     await U.eval('leaveGame()');
@@ -405,17 +414,16 @@ function rate(P,o){
     const setG=(me)=>U2.eval(`(()=>{LS.set(LSK('hl-elo'),1000);LS.set(LSK('hl-elo-n'),0);LS.del(LSK('hl-elo-g'));LS.del(LSK('hl-pend'));eloRoom='';pmSel='s';view='game';mode='online';isPub=true;
       G={gid:'e01g',pub:1,phase:'play',max:100,stage:'await',seq:1,turn:0,players:[{pid:PID,name:'Me',a:1,el:1000${me},c:0},{pid:'opp',name:'Op',a:1,el:1000,c:1}]};eloPlayGid='e01g'})()`);
     // the other phone dropped off the network, host side: an earlier pending record must go, a kill now is not a dodge
-    setG('');U2.eval("isHost=true;connected=true;peerMap=new Map();LS.set(LSK('hl-pend'),{gid:'e01g',stake:10,at:1});eloPend()");
+    setG('');U2.eval("isHost=true;connected=true;peerMap=new Map();dw={k:G.gid+G.phase,ok:Date.now(),heard:Date.now()-12000,quiet:12000,past:0,cut:0,off:0,back:0};LS.set(LSK('hl-pend'),{gid:'e01g',stake:10,at:1});eloPend()");
     chk(U2.eval("LS.get(LSK('hl-pend'))")===null,'pending-loss record kept while the opponent is vanished');
     // my seat was taken over by a bot while I was away, then the host leaves: no win for me
     setG(',bot:1');U2.eval("isHost=false;peerMap=new Map([['h',{pres:{role:'host',gone:1,game:{}},updatedAt:1}]]);update()");
     chk(U2.eval('myElo()')===1000&&U2.eval("LS.get(LSK('hl-elo-g'))")===null,'a replaced player got win credit when the host left');
-    // Play again must not search again if the player already left while an ad was showing
+    // A queued rematch must not start if an independent leave superseded it.
     await wait(300);
-    U2.eval("window.HLNative={showInterstitial:()=>new Promise(r=>setTimeout(r,500))};HLAds.games=1;G={gid:'e01h',pub:1,phase:'over',max:100,players:[{pid:PID,name:'Me',a:1},{pid:'opp',name:'Op',a:1}]};view='game';mode='online';playAgain();G=null;view='home';mode=null");
-    await wait(1200);
-    chk(U2.eval("mode")!=='search'&&U2.eval("view")==='home','Play again searched after the player had already left during the ad');
+    await U2.eval("(async()=>{G={gid:'e01h',pub:1,phase:'over',max:100,players:[{pid:PID,name:'Me',a:1},{pid:'opp',name:'Op',a:1}]};view='game';mode='online';let finish;R={leave(){if(finish)return Promise.resolve();return new Promise(r=>{finish=r})}};const rematch=playAgain();await leaveGame();finish();await rematch})()");
+    chk(U2.eval("mode")!=='search'&&U2.eval("view")==='home','Play again searched after an independent leave superseded the rematch');
     chk(!U2.errs.length,'integration guard page errors '+U2.errs);
   }
   console.log(`PASS duel (${checks} checks)`);process.exit(0);
-})().catch(e=>{console.log('FAIL duel: exception '+(e&&e.stack||e));process.exit(0)});
+})().catch(e=>{console.log('FAIL duel: exception '+(e&&e.stack||e));process.exit(1)});

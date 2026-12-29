@@ -1,5 +1,6 @@
 const {JSDOM}=require('jsdom');const act=require('./act.js');const fs=require('fs');
-let html=fs.readFileSync('/home/claude/hl/site/index.html','utf8');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+let html=fs.readFileSync(SITE+'/index.html','utf8');
 html=html.replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 const hub={};
 function makeFakeClient(){
@@ -39,7 +40,7 @@ const PLAN=['freeze','shield','double','peek','snap'];
   B.$('#codeIn').value=code;B.$('#joinBtn').click();await wait(400);
   A.$('#addBot').click();await wait(100);
   A.$('[data-max="10000"]').click();await wait(100);
-  A.$('#startBtn').click();await wait(300);
+  A.$('#startBtn').click();await act.pads(A,B);
   ['7','7','7'].forEach(k=>A.$('.key[data-k="'+k+'"]').click());A.$('#lockBtn').click();
   ['9','1','0','0'].forEach(k=>B.$('.key[data-k="'+k+'"]').click());B.$('#lockBtn').click();
   await wait(500);
@@ -106,5 +107,5 @@ if(e.t==='snap'&&!snapChecked){
   if(errs.length)bad.push('page errors '+JSON.stringify(errs));
   if(!won)bad.push('no winner');
   console.log(bad.length?'FAIL powers: '+bad.join('; '):'PASS powers');
-  process.exit(0);
+  process.exit(bad.length?1:0);
 })();

@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import pathlib
 import unittest
 
@@ -14,6 +15,32 @@ def load():
 
 
 class MetadataSafetyTests(unittest.TestCase):
+    def test_localized_listing_creates_and_updates_only_the_requested_locale(self):
+        m = load()
+        kind = 'appStoreVersionLocalizations'
+        resources = {
+            'english': {'type': kind, 'id': 'english', 'attributes': {'locale': 'en-US', 'description': 'Keep this'}},
+        }
+        calls = []
+        def api(method, path, body=None):
+            calls.append((method, path))
+            if method == 'GET' and path.startswith('/v1/appStoreVersions/'):
+                return {'data': list(resources.values())}
+            if method == 'POST':
+                self.assertEqual(body['data']['relationships']['appStoreVersion']['data']['id'], 'draft')
+                resources['spanish'] = dict(body['data'], id='spanish')
+                return {'data': resources['spanish']}
+            rid = path.rsplit('/', 1)[-1]
+            if method == 'PATCH':
+                resources[rid]['attributes'].update(body['data']['attributes'])
+            return {'data': resources[rid]}
+        for description in ('Juega', 'Juega con amigos', 'Juega con amigos'):
+            m.sync_locale(api, 'appStoreVersions', 'draft', kind, 'es-MX', {'description': description})
+        self.assertEqual(resources['spanish']['attributes']['description'], 'Juega con amigos')
+        self.assertEqual(resources['english']['attributes']['description'], 'Keep this')
+        mutations = [method for method, path in calls if method != 'GET']
+        self.assertEqual(mutations, ['POST', 'PATCH'])
+
     def test_existing_different_values_are_not_overwritten(self):
         m = load()
         existing = {'description': 'Existing owner copy', 'keywords': '', 'supportUrl': None}
@@ -120,6 +147,16 @@ class MetadataSafetyTests(unittest.TestCase):
         m.run(fake, '12')
         self.assertFalse([call for call in calls if call[0] != 'GET'])
 
+    def test_store_texts_fit_apples_limits(self):
+        # Apple counts keywords in bytes, so Japanese, Korean and accented letters cost more than one.
+        catalog = json.loads((pathlib.Path(__file__).resolve().parents[2] / 'store/apple-localizations.json').read_text(encoding='utf8'))
+        texts = {'en-US': {**load().VERSION, **load().INFO}, **catalog}
+        too_long = [f'{locale} {field}: {size} of {limit}' for locale, copy in texts.items()
+                    for field, limit, size in (('keywords', 100, len(copy['keywords'].encode('utf8'))),
+                                               ('subtitle', 30, len(copy['subtitle'])),
+                                               ('description', 4000, len(copy['description'])))
+                    if size > limit]
+        self.assertEqual(too_long, [])
 
 if __name__ == '__main__':
     unittest.main()

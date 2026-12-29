@@ -9,8 +9,9 @@ window.makeSupabaseRoom=function(cfg){
       var ch=null;
       var myPres={},peers=new Map(),peerFns=[],connFns=[];
       var connected=false,subscribed=false,left=false;
-      var sendTimer=null,lastSend=0,hbTimer=null,sweepTimer=null,notifyQueued=false;
+      var sendTimer=null,lastSend=0,hbTimer=null,sweepTimer=null,notifyQueued=false,heardAt=0,askedAt=0;
       function rawSend(event,payload){
+        if(left)return;
         try{var r=ch.send({type:'broadcast',event:event,payload:payload});if(r&&r.catch)r.catch(function(){})}catch(e){}
       }
       function sendNow(){
@@ -25,7 +26,7 @@ window.makeSupabaseRoom=function(cfg){
       }
       function snapshot(){
         var list=[];
-        peers.forEach(function(v,k){list.push({peer:k,presence:v.presence,updatedAt:v.updatedAt,isMe:false,sameTab:false})});
+        peers.forEach(function(v,k){list.push({peer:k,presence:v.presence,updatedAt:v.updatedAt,heard:v.lastHeard,isMe:false,sameTab:false})});
         list.push({peer:myKey,presence:myPres,updatedAt:Date.now(),isMe:true,sameTab:true});
         return {peers:list};
       }
@@ -49,7 +50,7 @@ window.makeSupabaseRoom=function(cfg){
         ch=getClient().channel('hl-'+name,{config:{broadcast:{self:false}}});
         ch.on('broadcast',{event:'p'},function(m){
           var pl=m&&m.payload;if(!pl||pl.k===myKey)return;
-          var cur=peers.get(pl.k),now=Date.now();
+          var cur=peers.get(pl.k),now=heardAt=Date.now();
           if(typeof pl.k!=='string'||pl.k.length>40||(!cur&&peers.size>=40))return; // a room never holds that many phones
           var p=pl.p||{};
           if(!cur)peers.set(pl.k,{presence:p,updatedAt:now,lastHeard:now});
@@ -101,15 +102,32 @@ window.makeSupabaseRoom=function(cfg){
           return function(){var i=connFns.indexOf(fn);if(i>=0)connFns.splice(i,1)};
         },
         connected:function(){return connected},
+        // Has the server answered this phone since that moment? "connected" stays true for up to a minute after a phone goes offline, so ask the server; the answer arrives through onConnection.
+        answered:function(since){
+          if(heardAt>=since)return true;
+          var s=null;try{s=getClient().realtime.socketAdapter.getSocket()}catch(e){}
+          if(!s||!s.ping){if(connected)heardAt=Date.now();return connected} // no way to ask
+          if(Date.now()-askedAt>2000){askedAt=Date.now();s.ping(function(){heardAt=Date.now();notifyConn()})}
+          return false;
+        },
+        // The last time anything came in over this line.
+        heardAt:function(){return heardAt},
+        // The line looks open but the server does not answer: do now what the library does when its own check gives up, up to 50 seconds later.
+        renew:function(){
+          if(left||!connected)return;
+          try{var s=getClient().realtime.socketAdapter.getSocket();s.pendingHeartbeatRef=s.pendingHeartbeatRef||s.makeRef();s.heartbeatTimeout()}catch(e){}
+        },
         reconnect:function(){
           if(connected||left)return;
           try{var r=getClient().removeChannel(ch);if(r&&r.catch)r.catch(function(){})}catch(e){}
           subscribed=false;
           setup();
         },
-        leave:function(){
+        // quiet: without a goodbye. The last state goes out before the goodbye, so nobody judges by an older one.
+        leave:function(quiet){
+          if(left)return Promise.resolve();
+          if(!quiet){if(subscribed)sendNow();rawSend('bye',{k:myKey})}
           left=true;
-          rawSend('bye',{k:myKey});
           if(sendTimer){clearTimeout(sendTimer);sendTimer=null}
           clearInterval(hbTimer);clearInterval(sweepTimer);hbTimer=sweepTimer=null;
           connected=false;subscribed=false;

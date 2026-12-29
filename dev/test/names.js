@@ -32,4 +32,4 @@ const main=fs.readFileSync(path.join(__dirname,'../src/main.js'),'utf8');
 for(const nm of eval(main.match(/const FILL_NAMES=(\[.*?\]);/)[1]).concat(eval(fs.readFileSync(path.join(__dirname,'../src/base.js'),'utf8').match(/const BOT_NAMES=(\[.*?\]);/)[1]),['Host','Player','You','Bot']))if(!nameOK(nm)&&nm!=='Bot')bad.push(nm);
 n++;if(bad.length)fails.push('generated names blocked: '+bad.slice(0,15).join(','));
 if(src.length>3600)fails.push('names.js too big '+src.length);
-if(fails.length){console.log('FAIL names: '+fails.length+' of '+n+'\n'+fails.join('\n'))}else console.log('PASS names ('+n+' cases)');
+if(fails.length){console.log('FAIL names: '+fails.length+' of '+n+'\n'+fails.join('\n'));process.exitCode=1}else console.log('PASS names ('+n+' cases)');

@@ -23,9 +23,7 @@ function botRecord(won){
 function botGameDone(){
   if(!G||G.phase!=='over'||!Array.isArray(G.players))return;
   if(!G.players.some(p=>p.bot&&!p.hb)||!G.players.some(p=>p.pid===PID))return;
-  const key=G.gid+':'+G.en;
-  if(LS.get(LSK('hl-botrec-last'))===key)return;
-  LS.set(LSK('hl-botrec-last'),key);
+  if(!once('hl-botrec-last',G.gid+':'+G.en))return;
   botRecord(G.win===PID);
 }
 function botLeaderBias(botPid,t){

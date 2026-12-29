@@ -1,55 +1,112 @@
-# Release checks: manual test script for a real phone
+# Release checks: play it on a real phone
 
-Run on a physical iPhone and a physical Android phone with a TestFlight / internal-testing build, sound ON, ringer ON, volume up. Nothing below has ever been run on a device (everything so far was desktop Chromium and jsdom). Record PASS/FAIL per step. Test ad ids and a sandbox purchase account must be in use for steps 14 to 20.
-Wording matches the UI: home buttons "Play", "Play with friends"; sheets "Leave", "Keep playing", "Play again"; the "i" button; the speaker button.
+Checked against branch `release-web` on December 25, 2026. This game has never been tested on a real phone. This page is that test. Allow about an hour.
+
+## Only you can answer these
+
+1. **Did an ad appear in build 21?** The code allows builds with ads and builds without, and the public build page does not say which one 21 is. Step 19 tells you.
+2. **How many Google testers are opted in today?** The last written count is 4 people on the list (Nov 17). Look in Play Console, Test and release, Testing, Closed testing.
+3. **What did Google say about release 3?** It was sent for review on Nov 16. Look in Play Console, Publishing overview.
+4. **Which phones can you borrow?** Steps 30 to 35 need a second phone. Step 41 needs an Android phone.
+5. Settled on December 29, 2026: no ad in the first four rated duels, then at most every second one, three minutes apart, eight a day, before the result opens. Builds up to 21 still show one after every match.
+6. **Do you want a "block player" button before you submit?** There is none. Both stores ask for one. See `review-notes.md`, risk 1.
+
+Listing questions are at the top of `listing.md`. Review questions are at the top of `review-notes.md`.
+
+## Which build is which
+
+- **iPhone build 21** (version 1.0.21, Nov 19). In TestFlight. It plays the same as `release-web`; only the version code sent with play statistics changed since. iPhone only, no iPad version.
+- **It stops working around February 17, 2027.** TestFlight builds last 90 days. [Apple: TestFlight overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
+- **Android build 7** (version 1.0.7, Nov 30). Same game as `release-web`. It was built but not put on the test track by the build itself. Your testers may still have build 3, which is an older game without languages.
+- **The website** still runs the old Nov 15 game until you approve the update.
+
+Unless a step says otherwise, do it on **build 21**.
+
+## Before you start
+
+- Sound on, silent switch off, volume up.
+- **If a real ad appears, never tap it.** Only tap its close button. Google counts taps on your own live ads as invalid. [Google: invalid traffic](https://support.google.com/admob/answer/3342054)
+- A test ad says "Test mode" at the top. That one is safe to tap. [Google: test ads](https://developers.google.com/admob/ios/test-ads)
+- Write PASS or FAIL next to each number. For a FAIL, take a screenshot.
 
 ## First run and sound
-1. Fresh install, open the app. Expect: sky-blue splash, then the home scene (clouds, kite, beans) with no white flash, no error text. Status bar icons readable.
-2. Do not touch the screen for 5 seconds. Expect: no sound yet (audio unlocks on the first tap).
-3. Tap anywhere once. Expect: button taps now make sound (audio is unlocked). Note: music files are missing from the build (`site/music/` empty), so silence for music is expected until the owner adds them.
-4. Tap the speaker button to mute, then Play. Expect: no sound at all. Tap again to unmute. Expect: sounds return, no loud burst.
-5. If music files exist: home loop plays, loops with no click at the seam, switches to the play loop when a duel starts, and ducks while a death scene plays.
 
-## Play (rated 1v1)
-6. Tap Play. Expect: three range tiles (1 - 100, 1 - 10,000, 1 - 100,000) and a "Finding a match" screen with dots; a bot or a human joins within about 12 seconds.
-7. In each of the three modes (repeat steps 7 to 13 at least once per mode): set your secret with the slider. Expect: the number follows your thumb, a light haptic tick on each detent, number never uses the phone keyboard.
-8. Tap lock. Expect: lock sound and a tap haptic, the screen moves on.
-9. Pick HIGHER or LOWER, then drag the ask slider and tap Ask!. Expect: the range bar updates, YES/NO answer sound, the opponent answers on their turn ("Your turn" sound and haptic).
-10. Let the 40 second timer run out on your turn. Expect: pill counts down, a hurry-up voice or warning may play near the end (unverified), then an automatic ask fires and the turn passes.
-11. Guess wrong on purpose until your guess kills a bean (or let the opponent guess yours). Expect: a full death scene plays to the end (also if iOS Reduce Motion is on), with its sounds, a heavy haptic at the impact moment, and no clipped text at the screen edges.
-12. Finish the duel. Expect: result sheet with "+N" or "-N" rating, new rating, coins only on a win ("+5 coins"), no coins on a loss.
-13. Tap Play again. Expect: a new search in the same mode, rating unchanged by the tap itself.
+1. Install and open the app. Expect: a sky-blue splash, then the home screen with clouds, a kite and beans. No white flash.
+   - **1b. Builds from `team/hl-next3` on, new install only.** Expect: a sheet over the home screen says that others can see your name, with links to Terms and Privacy Policy and one button, **I agree**. Open both links: each page opens inside the game, and the X brings you back to the question. On Android, Back closes the app from the question. Tap **I agree**, close the app and open it again. Expect: no question. Then install the build over an older one that you have played. Expect: no question.
+2. Do not touch anything for 5 seconds. Expect: silence. Sound starts at your first tap.
+3. Tap the speaker button twice (off, then on). Expect: the menu music plays.
+4. Turn the speaker off and tap around. Expect: no sound at all. Turn it on. Expect: sound returns with no loud burst.
+5. Stay on the home screen for 3 minutes. Expect: the music loops with no click or gap.
 
-## Ads and purchase (app builds only)
-14. Play games to the end and leave with Play again or Close. Expect: no ad after game 1; an interstitial after game 2 and again after game 4; never during a game; sound pauses during the ad and returns after.
-15. Close the ad. Expect: you land on the next screen, not stuck; if an ad fails to load the game just continues.
-16. Open the "i" sheet. Expect: Privacy, Terms, Support links, "Remove ads" button, and a "Restore purchases" text link. Links open the pages.
-17. Tap Remove ads and complete the sandbox purchase. Expect: sheet closes, no more ads after games 2 and 4 (play 4 games to confirm), the button is gone.
-18. Delete the app, reinstall, open the "i" sheet, tap Restore purchases. Expect: ads stay removed (no purchase prompt).
-19. Cancel a purchase at the system dialog. Expect: back to the game, ads still on, no error text.
-20. Turn on airplane mode before launching an ad game. Expect: no crash, no frozen "Play again" (a hung ad gives up after 15 seconds).
+## A rated duel
 
-## Leave, resume, offline
-21. Start a rated duel, finish the secret step, then tap Leave during the secrets screen. Expect: leaves with no rating cost.
-22. Mid-duel (after at least one ask), tap Leave. Expect: a sheet says how many rating points you will lose; "Keep playing" returns to the game; Leave applies exactly that loss on the next result/home rating.
-23. Android only: press the system Back button during a game (Expect: the same leave sheet), on an open sheet (Expect: sheet closes), on a death scene or the wheel (Expect: nothing), on home (Expect: app closes).
-24. Mid-duel, press Home and wait 30 seconds, then return. Expect: audio resumes, the game is still there (or shows the host-lost message if the opponent left); no stuck sound or double music.
-25. Lock the screen during a duel for 10 seconds and unlock. Expect: same as step 24; the screen stays awake while you are in a game.
-26. Turn airplane mode on at the home screen. Expect: an offline card instead of the Play buttons; turn it off and Expect: home returns without restarting.
+6. Look at the home screen. Expect: three ranges, 1 to 100, 1 to 10,000 and 1 to 100,000. Pick 1 to 100 and tap **Play**.
+7. Expect: "Finding a match", then a game within about 12 seconds. The menu music stops. If nobody else is waiting, a computer player takes the seat and is not labelled.
+8. Pick your number with the slider. Expect: the number follows your thumb with light ticks. The phone keyboard never opens. The minus, plus and RANDOM buttons work too.
+9. Tap **Lock it in**. Expect: a lock sound and a small buzz. When both players are ready, a wheel spins to pick who goes first.
+10. On your turn tap **HIGHER** or **LOWER**, move the slider, tap **Ask**. Expect: a Yes or Nope bubble, and the bar shows fewer numbers left.
+11. Tap the small number-pad button next to **Back**. Expect: you can type the number. Tap it again for the slider.
+12. On your next turn, do nothing for 40 seconds. Expect: the alarm clock counts down, there is a hurry sound near the end, then the game asks a question for you.
+13. Keep asking until 10 numbers or fewer are left. Expect: "Which one is it?" with a button for each number. A wrong guess crosses that number out and the game goes on. Nobody loses a heart; there are no hearts.
+14. Play until someone guesses right. Expect: a full cartoon knockout with sound and one strong buzz when it hits. No text is cut off at the edges.
+15. Expect next: the result screen with your rating change, for example +20 or −20, and your new rating. A win also gives +5 coins. A loss gives none.
+16. Tap **Play again**. Expect: it looks for a new match with the same range.
+17. Play one duel on 1 to 10,000 and one on 1 to 100,000. Expect: big numbers fit on every screen.
+18. After a win, tap **Powers** on your turn. Expect: five powers with prices. With 5 coins you can use Peek (2), Double Down (3) or Shield (3). Freeze (4) needs three or more players. Instant Showdown costs 8.
+
+## Ads
+
+19. Finish a match and wait on the result screen. Expect one of these:
+    - **An ad opens once, just after the result screen.** Build 21 has ads. Close it with its own button. You should be back on the same result, and the sound should return. Then do steps 20 to 22.
+    - **No ad.** Finish two more matches. If there is still no ad, build 21 has no ads, or no ad was ready. Skip steps 20 to 22; they need a new build with ads on.
+20. Finish the next match. Expect: one chance for an ad at each finished match, from the first match on. Never during a match.
+21. Leave a match early, then start another. Expect: no ad for the match you left.
+22. Watch the ad itself. Expect: it is clearly an ad and has a close button that is easy to see and hit. Apple requires both. [Apple guideline 2.5.18](https://developer.apple.com/app-store/review/guidelines/#2.5.18)
+
+A new test build should be made with "demo ads" ticked. Then every ad is a test ad.
+
+## About and languages
+
+23. On the home screen tap **i**. Expect: "Open seats in Play are filled by bots.", sound credits, a language menu, links to Privacy, Terms and Support, and **Close**. There is nothing to buy anywhere in the game. A "Privacy choices" button appears only in builds with ads, and only where Google requires it.
+24. Open Privacy, Terms and Support. Expect: each page opens, and "Back to the game" brings you back.
+25. Change the language to العربية (Arabic). Expect: the whole game turns right to left. Play one turn. Then try one more language, and set it back to Automatic.
+
+## Leaving, pausing, no internet
+
+26. Start a duel and tap **Leave** while picking your number. Expect: you go straight home and your rating does not change.
+27. In a duel, after the first question, tap **Leave**. Expect: "Leave the duel?" and how much rating you will lose. **Keep playing** returns to the game. **Leave** takes exactly that amount.
+28. In a duel, swipe the app away completely, then open it again. Expect: home screen, and the rating loss is counted.
+29. In a duel against a computer player, go to the phone's home screen for 30 seconds and come back. Then lock the phone for 10 seconds and unlock. Expect: the game is still there, and the sound returns once, not doubled. Also check that the screen does not dim or lock by itself during a 3-minute game.
 
 ## Friends room (needs a second phone)
-27. Phone A: Play with friends, host a room. Expect: a 4-letter code and a QR code.
-28. Phone B: enter the code in the join box. Expect: B appears in A's lobby with name and look.
-29. Phone B scans the QR (camera app) or opens the link. Expect: the app opens on the room, or the web page opens if the app is not installed (note which; deep links are not configured in the wrapper).
-30. Host picks range chip and timer chip (Off, 20 sec, 40 sec), starts, plays a full game. Expect: no rating change on either phone, no leave penalty, result sheet has no rating line.
 
-## Layout and system settings
-31. Phones with a notch or Dynamic Island and a gesture bar: check home, ask slider, result sheet. Expect: top buttons (mute, "i", Leave) clear of the notch, bottom buttons clear of the home indicator, scene reaches screen edges.
-32. Rotate the phone to landscape on home and in a game. Expect: in the app the screen stays portrait (locked by `configure-native.mjs`); nothing is cut off.
-33. Set the system font size to the largest. Expect: layout may grow but the Ask!, Lock and Play buttons stay reachable; note anything clipped (logo and mode labels are known to break at 150%).
-34. Small phone (about 320x568 such as iPhone SE or a small Android). Expect: Ask! button visible without scrolling (known fail at 320x568 in browser tests), duel panel does not hide your own card, join-code box shows all four letters.
-35. Tablet (iPad or Android 10 inch), only if iPad support is approved. Expect: centred, scaled column, nothing cut, no horizontal scroll, screenshots show the real app.
-36. Turn on VoiceOver or TalkBack for 2 minutes. Expect: buttons are announced with names, sliders can be adjusted, "Your turn" is announced.
+Best with build 21 on both phones. If phone B uses the website, note that; it runs the older game for now.
 
-## Sign-off
-37. Before the store build: `grep REPLACE app/native/hlnative.js` finds nothing and `TEST_MODE` is false. Do not tap real ads on your own build (AdMob policy).
+30. Phone A: type a name and tap **Play with friends**. Expect: a room opens at once with a four-letter code, a QR code and **Send invite**.
+31. Phone B: type a name, tap **Play with friends**, then type phone A's code in the CODE box and tap **Join**. Expect: both names show on both phones.
+32. Phone B: leave, then scan the QR code with the camera. Expect: the **website** opens, not the app. The app does not catch invite links yet. If B has no name saved there, it says "Type your name first".
+33. Phone A: add a bot, pick a range, set the turn timer to 20 sec, start. Play to the end. Expect: the bot is marked BOT, everyone sees each knockout, and the rating does not change on either phone.
+34. Play a room with two phones. Tap the flag at the top, then Block. Expect: the other player's name becomes "Bean" on your phone only. Tap Unblock: the name is back. Tap Report by email. Expect: your mail app opens with the name, the room code and the time filled in. The same flag is on the result screen.
+35. Both phones: pick the same range and tap **Play** at the same moment. Expect: you meet in a rated duel. Phone B leaves mid-game. Expect: phone A gets the win. You see the result screen, or the home screen with your rating gone up.
+
+## Layout and settings
+
+36. Look at the home screen, the asking screen and the result screen. Expect: nothing sits under the notch, the Dynamic Island or the bar at the bottom.
+37. Turn the phone sideways. Expect: the game stays upright.
+38. Set the phone's text size to the largest. Expect: Play, Lock it in and Ask can still be reached. Note anything cut off.
+39. Turn on VoiceOver for 2 minutes. Expect: buttons are read by name, sliders can be moved, and "Your turn" is spoken.
+40. On the home screen turn on airplane mode. Expect: a "No internet" card with **Try again** instead of the Play buttons. Turn it off. Expect: the home screen returns.
+
+## Android
+
+41. **Needs Android build 7 or later.** Check in Play Console which build your testers get first. Repeat steps 1 to 29 and 36 to 40, using TalkBack in step 39. Then press the system Back button in these places:
+    - during a duel: the "Leave the duel?" question opens
+    - on an open sheet: the sheet closes
+    - during a knockout or the wheel: nothing happens
+    - on the home screen: the app closes
+
+## Before a store build (for whoever makes it)
+
+42. Run `bash dev/run_quick.sh`. Expect: every line says PASS.
+43. Build with "ads" ticked for a live build, or "demo ads" for testing. Never both. The build stops by itself if the AdMob ids are missing or wrong. Nobody edits ids by hand.
+44. Build with Xcode 26 or later. The iPhone workflow uses a macOS 26 machine. [Apple: upcoming requirements](https://developer.apple.com/news/upcoming-requirements/)

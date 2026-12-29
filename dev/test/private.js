@@ -1,5 +1,6 @@
 const {JSDOM}=require('jsdom');const act=require('./act.js');const fs=require('fs');
-let html=fs.readFileSync('/home/claude/hl/site/index.html','utf8');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+let html=fs.readFileSync(SITE+'/index.html','utf8');
 html=html.replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'');
 const hub={};
 function makeFakeClient(){
@@ -26,7 +27,7 @@ function phone(name){
 }
 const A=phone('a'),B=phone('b'),C=phone('c');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const fail=m=>{console.log('FAIL private knowledge: '+m);process.exit(0)};
+const fail=m=>{console.log('FAIL private knowledge: '+m);process.exit(1)};
 const txt=P=>P.$('#app').textContent+' '+P.$('#ov').textContent;
 (async()=>{
   await wait(300);
@@ -38,7 +39,7 @@ const txt=P=>P.$('#app').textContent+' '+P.$('#ov').textContent;
     P.$('#codeIn').value=code;P.$('#joinBtn').click();await wait(400);
   }
   A.$('[data-max="10000"]').click();await wait(100);
-  A.$('#startBtn').click();await wait(300);
+  A.$('#startBtn').click();await act.pads(A,B,C);
   const sec=[['7','7','7'],['9','1','0','0'],['5','5','5']];
   [A,B,C].forEach((P,i)=>{sec[i].forEach(k=>P.$('.key[data-k="'+k+'"]').click());P.$('#lockBtn').click()});
   await wait(500);

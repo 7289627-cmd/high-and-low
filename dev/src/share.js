@@ -1,17 +1,17 @@
-/* ---------- Share a win (behind flag HL_FLAGS.share) ---------- */
+/* ---------- Share the end of a game, won or lost (flag HL_FLAGS.share) ---------- */
 const SHARE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHARE_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function shareOn(){return !!(window.HL_FLAGS&&window.HL_FLAGS.share)}
-function shareUrl(){try{if((window.HLNative||location.protocol==='capacitor:')&&window.HL_SITE)return window.HL_SITE;return location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href}catch(e){return ''}}
+function shareUrl(){try{if((window.HLNative||window.HL_FRAMED||location.protocol==='capacitor:')&&window.HL_SITE)return window.HL_SITE;return location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href}catch(e){return ''}}
 function shareFacts(){
   const out=[];
   if(G&&G.max)out.push('1 – '+fmt(G.max));
-  if(G&&typeof eloLast!=='undefined'&&eloLast&&eloLast.gid===G.gid)out.push(rankName(eloLast.to)+' '+eloLast.to);
+  if(G&&typeof eloLast!=='undefined'&&eloLast&&eloLast.gid===G.gid)out.push(uiText(rankName(eloLast.to))+' '+fmt(eloLast.to));
   return out.join('  ·  ');
 }
 function shareImg(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src})}
-/* Draws the 1080x1350 card. p = {color,acc,id} look, facts = one line of text. Returns the canvas. */
-async function drawShareCard(p,facts,addr){
+/* Draws the 1080x1350 card. p = {color,acc,id} look, facts = one line of text, out = how I was knocked out (null after a win). Returns the canvas. */
+async function drawShareCard(p,facts,addr,out){
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');
   try{if(document.fonts){await Promise.race([Promise.all([document.fonts.load('100px "Bagel Fat One"'),document.fonts.ready]),new Promise(r=>setTimeout(r,1500))])}}catch(e){}
@@ -33,14 +33,14 @@ async function drawShareCard(p,facts,addr){
   }
   // title
   x.textAlign='center';x.textBaseline='alphabetic';x.lineJoin='round';
-  const big=(t,y,sz,fill)=>{x.font=sz+'px '+D;x.lineWidth=sz*.14;x.strokeStyle='#1E2240';x.strokeText(t,W/2,y);x.fillStyle=fill;x.fillText(t,W/2,y)};
-  big('I won',230,150,'#FFFFFF');
+  const big=(t,y,sz,fill)=>{x.font=sz+'px '+D;const wide=x.measureText(t).width;if(wide>940){sz=Math.floor(sz*940/wide);x.font=sz+'px '+D}x.lineWidth=sz*.14;x.strokeStyle='#1E2240';x.strokeText(t,W/2,y);x.fillStyle=fill;x.fillText(t,W/2,y)};
+  big(uiText(out||'I won'),230,150,'#FFFFFF');
   big('High & Low',395,172,'#FFD23F');
   // bean
   const bw=500,bh=Math.round(bw*1.4);
   x.fillStyle='rgba(30,34,64,.28)';x.beginPath();x.ellipse(W/2,GROUND+8,230,30,0,0,7);x.fill();
   try{
-    const svg=charSVG(p,'happy').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="'+bw+'" height="'+bh+'" ').replace(/style="[^"]*"/,'');
+    const svg=charSVG(p,out?'dead':'happy').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="'+bw+'" height="'+bh+'" ').replace(/style="[^"]*"/,'');
     const im=await shareImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));
     if(im)x.drawImage(im,(W-bw)/2,GROUND-bh+12,bw,bh);
   }catch(e){}
@@ -56,20 +56,20 @@ async function drawShareCard(p,facts,addr){
   return c;
 }
 function shareCanvas(){
-  const w=G&&byPid(G.win);if(!w)return Promise.resolve(null);
-  return drawShareCard(pv(w),shareFacts(),shareUrl());
+  const w=G&&byPid(G.win),me=G&&byPid(PID);if(!w||!me)return Promise.resolve(null);
+  return drawShareCard(pv(me),shareFacts(),shareUrl(),me.pid===w.pid?null:SHORT[me.d]||'Eaten');
 }
 function shareBlob(cv){return new Promise(res=>{try{cv.toBlob(b=>res(b),'image/png')}catch(e){res(null)}})}
 async function shareWin(btn){
-  const url=shareUrl(),text='I won High & Low!',title='High & Low';
+  const url=shareUrl(),text=uiText(G&&G.win===PID?'I won High & Low!':'I got knocked out in High & Low. Can you do better?'),title='High & Low';
   const isAbort=e=>e&&(e.name==='AbortError'||/cancel/i.test(e.message||''));
   try{
     if(btn){if(btn.dataset.busy)return;btn.dataset.busy='1'}
     let cv=null;try{cv=await shareCanvas()}catch(e){}
     if(window.HLNative&&typeof HLNative.share==='function'){
       let dataUrl='';try{dataUrl=cv?cv.toDataURL('image/png'):''}catch(e){}
-      try{await HLNative.share({dataUrl,text,url});track('share',{how:'native'})}catch(e){}
-      return;
+      let ok=true;try{ok=await HLNative.share({dataUrl,text,url})!==false;if(ok)track('share',{how:'native'})}catch(e){}
+      if(ok)return;
     }
     const nav=typeof navigator!=='undefined'?navigator:{};
     if(cv&&typeof nav.share==='function'&&typeof nav.canShare==='function'&&typeof File==='function'){
@@ -99,6 +99,6 @@ async function shareWin(btn){
 }
 function shareBtnHTML(){
   const w=G&&byPid(G.win);
-  if(!shareOn()||!w||w.pid!==PID)return '';
-  return `<button class="btn round share-btn" id="shareBtn" aria-label="Share">${SHARE_ICON}</button>`;
+  if(!shareOn()||!w||!byPid(PID))return '';
+  return `<button class="btn round share-btn" id="shareBtn" aria-label="${uiHTML("Share")}">${SHARE_ICON}</button>`;
 }

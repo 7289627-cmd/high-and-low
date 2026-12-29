@@ -3,11 +3,13 @@
 // A page without a bundler never gets those entries, so this step is required.
 import '@capacitor/core';
 import '@capacitor-community/admob';
-import '@revenuecat/purchases-capacitor';
 import '@capacitor/haptics';
 import '@capacitor/app';
 import '@capacitor/preferences';
 import '@capacitor-community/keep-awake';
 import '@capacitor/status-bar';
 import '@capacitor/splash-screen';
+import '@capacitor/share';
+import '@capacitor/filesystem';
+import './age-signals.js';
 import './hlnative.js';

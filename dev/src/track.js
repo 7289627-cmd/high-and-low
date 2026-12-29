@@ -1,9 +1,9 @@
 /* ---------- Anonymous play stats ----------
-   One row per event in the Supabase table "events". No names, no room codes, no free text.
+   One row per event in the Supabase table "events". No names, no room codes, no free text. One exception: a player report holds the shown name of the reported player.
    sid is a random id kept on this device so repeat visits can be counted. */
 const TRACK_V=1;
 /* Build code, sent as props.b on every event. Bump it on each release (one place). Short code: letters, digits, dot. */
-const HL_VER='2611.1';
+const HL_VER='2612.2';
 let trackSid=null,trackT0=0,trackGame=null,trackQ0=0,trackW=null;
 function trackId(){
   if(trackSid)return trackSid;
@@ -16,6 +16,7 @@ function track(ev,props){
     const c=window.HL_CONFIG;
     if(!c||!c.url||!/^https:\/\//.test(c.url)||typeof fetch!=='function'||window.HL_NO_TRACK)return;
     if(/[#&]player=/.test(location.hash))return; // test tabs
+    if(window.HL_AGE_CHECK){window.HL_AGE_CHECK.then(()=>track(ev,props));return} // the app is still asking the store about this player's age (hlnative.js clears this)
     fetch(c.url+'/rest/v1/events',{method:'POST',keepalive:true,
       headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json','Prefer':'return=minimal'},
       body:JSON.stringify({ev,sid:trackId(),props:Object.assign({v:TRACK_V,b:HL_VER},props||{})})}).catch(()=>{});

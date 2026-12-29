@@ -1,5 +1,5 @@
 const {JSDOM}=require('jsdom');const act=require('./act.js');const fs=require('fs');
-const html=fs.readFileSync('/home/claude/hl/artifact.html','utf8');
+const html=fs.readFileSync(__dirname+'/../artifact.html','utf8');
 // fake room hub
 const rooms={};let pc=0;
 function makeRoomNS(){
@@ -33,18 +33,22 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   console.log('A lobby',A.$('.plist').textContent.replace(/\s+/g,' '));
   console.log('B lobby',B.$('.plist')&&B.$('.plist').textContent.replace(/\s+/g,' '));
   A.$('#addBot').click();await wait(100);
-  A.$('#startBtn').click();await wait(300);
+  A.$('[data-max="10000"]').click();await wait(100);
+  A.$('#startBtn').click();await act.pads(A,B);
   ['7','7','7'].forEach(k=>A.$('.key[data-k="'+k+'"]').click());A.$('#lockBtn').click();
   ['9','1','0','0'].forEach(k=>B.$('.key[data-k="'+k+'"]').click());B.$('#lockBtn').click();
   await wait(500);
-  for(let t=0;t<1600;t++){
+  let ended=false,last='',still=0;
+  for(let t=0;t<4000&&still<400;t++){ // a game may be long, but 60 s without a move is a freeze
     for(const P of [A,B]){
       act(P);
     }
     await wait(150);
+    const now=A.eval('JSON.stringify([G.phase,G.stage,G.seq,G.turn,G.sub,G.q])');if(now===last)still++;else{still=0;last=now}
     const txt=A.$('#app').textContent+A.$('#ov').textContent;
     if(t%25===0)console.log(t,(A.$('.msg')||{}).textContent,'| B sees:',(B.$('.msg')||{}).textContent);
-    if(/wins!|You win/.test(txt)){console.log('END A:',A.$('.tray').textContent.trim().slice(0,60),'| B:',B.$('.tray').textContent.trim().slice(0,60));break}
+    if(/wins!|You win/.test(txt)){console.log('END A:',A.$('.tray').textContent.trim().slice(0,60),'| B:',B.$('.tray').textContent.trim().slice(0,60));ended=true;break}
   }
-  console.log('errors',A.errs,B.errs);process.exit(0);
+  if(!ended)console.log('STUCK',last);
+  console.log('errors',A.errs,B.errs);process.exit(ended&&!A.errs.length&&!B.errs.length?0:1);
 })();

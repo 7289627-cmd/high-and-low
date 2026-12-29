@@ -1,7 +1,9 @@
-"""Build the single-file game from src/*. `python3 build.py` writes artifact.html (offline test build). `python3 build.py web` writes the product index.html into site/ (or, in the GitHub repo layout where this folder is dev/, into the repo root). Runs from any location."""
-import pathlib,sys,json,re
+"""Build the single-file game from src/*. `python3 build.py` writes artifact.html (offline test build). `python3 build.py web` writes the product index.html into site/ (or, in the GitHub repo layout where this folder is dev/, into the repo root), and the later files (winter.js) beside it. Runs from any location."""
+import pathlib,sys,json,re,hashlib
 FONTRE=re.compile(r'/\*FONTS\*/.*?/\*/FONTS\*/\n?',re.S)
 H=pathlib.Path(__file__).resolve().parent
+def write(p,s):  # UTF-8 and LF on every system, so a Windows build matches the committed file
+    with p.open('w',encoding='utf-8',newline='\n') as f: f.write(s)
 OUTDIR=H/'site' if (H/'site').is_dir() or not (H.parent/'index.html').exists() else H.parent
 SITE='https://7289627-cmd.github.io/high-and-low/'  # public address; change when the game moves to its own domain
 HEAD='''<title>High and Low</title>
@@ -11,18 +13,31 @@ HEAD='''<title>High and Low</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Baloo+2:wght@500;600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 '''
-css=''.join((H/'src'/f).read_text() for f in ['base.css','extra.css','deaths.css','ui2.css'] if (H/'src'/f).exists())
-css+=''.join(f.read_text() for f in sorted((H/'src').glob('zz_*.css')))  # extra stylesheets, loaded last
+css=''.join((H/'src'/f).read_text(encoding='utf-8') for f in ['base.css','extra.css','deaths.css','ui2.css'] if (H/'src'/f).exists())
+css+=''.join(f.read_text(encoding='utf-8') for f in sorted((H/'src').glob('zz_*.css')))  # extra stylesheets, loaded last
 art_css=FONTRE.sub('',css)  # artifact build keeps Google Fonts (single file, no fonts/ folder)
-snd=(H/'src/sound.js').read_text()+(H/'src/music.js').read_text()+(H/'src/haptics.js').read_text()
-js=snd+(H/'src/flags.js').read_text()+(H/'src/track.js').read_text()+(H/'src/ads.js').read_text()+(H/'src/base.js').read_text()+((H/'src/showdown.js').read_text() if (H/'src/showdown.js').exists() else '')+((H/'src/powers.js').read_text() if (H/'src/powers.js').exists() else '')+(H/'src/names.js').read_text()+(H/'src/rating.js').read_text()+(H/'src/botlife.js').read_text()+(H/'src/streak.js').read_text()+(H/'src/share.js').read_text()+(H/'src/main.js').read_text()
+snd=(H/'src/sound.js').read_text(encoding='utf-8')+(H/'src/music.js').read_text(encoding='utf-8')+(H/'src/haptics.js').read_text(encoding='utf-8')
+catalogs={f.stem:json.loads(f.read_text(encoding='utf-8-sig')) for f in sorted((H/'src/locales').glob('*.json'))}
+js=snd+(H/'src/flags.js').read_text(encoding='utf-8')+(H/'src/track.js').read_text(encoding='utf-8')+(H/'src/ads.js').read_text(encoding='utf-8')+(H/'src/base.js').read_text(encoding='utf-8')+((H/'src/showdown.js').read_text(encoding='utf-8') if (H/'src/showdown.js').exists() else '')+((H/'src/powers.js').read_text(encoding='utf-8') if (H/'src/powers.js').exists() else '')+(H/'src/names.js').read_text(encoding='utf-8')+(H/'src/rating.js').read_text(encoding='utf-8')+(H/'src/botlife.js').read_text(encoding='utf-8')+(H/'src/streak.js').read_text(encoding='utf-8')+(H/'src/share.js').read_text(encoding='utf-8')+(H/'src/main.js').read_text(encoding='utf-8')
+# Later files: src/later/<name>.js, with <name>.css and the translations that only this file uses in front. The web build writes them beside index.html, so they are not part of the first download. The single-file build has everything inside.
+def later(name,core):
+    code=(H/'src/later'/(name+'.js')).read_text(encoding='utf-8')
+    q=lambda s,where:any(d+s+d in where for d in '\'"`')
+    mine=lambda k:q(k.removeprefix('{name} '),code) and not q(k,core) and not q(k.removeprefix('{name} '),core)
+    words={l:{k:c.pop(k) for k in [k for k in c if mine(k)]} for l,c in catalogs.items()}
+    style=(H/'src/later'/(name+'.css')).read_text(encoding='utf-8')
+    dump=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
+    return "HLI18n.add("+dump(words)+");\ndocument.head.appendChild(document.createElement('style')).textContent="+dump(style)+";\n"+code
+winter=later('winter',js)
+localization='window.HL_TRANSLATIONS='+json.dumps(catalogs).replace('<','\\u003c')+';\n'+(H/'src/i18n.js').read_text(encoding='utf-8')+'\n'
+js=localization+js
 import sys,json
 if len(sys.argv)>1 and sys.argv[1]=='web':
     cfgp=H/'config.json'
-    if cfgp.exists(): cfg=json.loads(cfgp.read_text())
+    if cfgp.exists(): cfg=json.loads(cfgp.read_text(encoding='utf-8'))
     else:
         cfg={'url':'','key':''}; print('WARNING: config.json missing, using empty url/key')
-    wjs=(H/'src/net-supabase.js').read_text()+js
+    wjs=(H/'src/frame.js').read_text(encoding='utf-8')+(H/'src/net-supabase.js').read_text(encoding='utf-8')+js
     import re as _re
     _h=_re.match(r'^https://([a-z0-9-]+\.supabase\.co)$',cfg.get('url',''))
     CONNECT=("https://"+_h.group(1)+" wss://"+_h.group(1)) if _h else 'https://*.supabase.co wss://*.supabase.co'  # only this game's own project, so injected code cannot send data to another one
@@ -47,14 +62,16 @@ if len(sys.argv)>1 and sys.argv[1]=='web':
     out=(head+'<style>'+reset+css+'</style>\n</head><body>\n<div id="app"></div>\n<div id="ov" hidden></div>\n<div class="rotate-cover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>\n\n'
     '<script src="vendor/supabase-2.118.0.js"></script>\n'
     '<script src="vendor/qrcode-1.4.4.js"></script>\n'
-    '<script>window.HL_CONFIG={url:'+json.dumps(cfg.get('url',''))+',key:'+json.dumps(cfg.get('key',''))+'};window.HL_NEED_NET=1;window.HL_SITE='+json.dumps(SITE)+'</script>\n'
+    '<script>window.HL_CONFIG={url:'+json.dumps(cfg.get('url',''))+',key:'+json.dumps(cfg.get('key',''))+'};window.HL_NEED_NET=1;window.HL_SITE='+json.dumps(SITE)+';window.HL_LATER="winter.js?v='+hashlib.sha256(winter.encode()).hexdigest()[:8]+'"</script>\n'
     '<script>\n'+wjs+'</script>\n</body></html>\n')
     OUTDIR.mkdir(exist_ok=True)
-    (OUTDIR/'index.html').write_text(out)
-    (H/'test/_built_web.js').write_text(wjs)
-    print('WEB BUILD OK', len(out),'bytes')
+    write(OUTDIR/'index.html',out)
+    write(OUTDIR/'winter.js',winter)
+    write(H/'test/_built_web.js',wjs)
+    print('WEB BUILD OK', len(out),'bytes, later', len(winter))
     sys.exit(0)
+js+=winter
 out=HEAD+'<style>'+art_css+'</style>\n\n<div id="app"></div>\n<div id="ov" hidden></div>\n\n<script>\n'+js+'</script>\n'
-(H/'artifact.html').write_text(out)
-(H/'test/_built.js').write_text(js)
+write(H/'artifact.html',out)
+write(H/'test/_built.js',js)
 print('BUILD OK', len(out),'bytes')

@@ -4,16 +4,16 @@ Tags: [VERIFIED] read on the official page 2026-11-14. [UNVERIFIED] from memory.
 
 ## 1. The content to rate (from the code)
 
-- Characters: cartoon "beans". Losing all hearts or being hit by a correct guess triggers a death scene.
-- Death scenes (`DEATHS`, `CAPTION` in `src/base.js`): anvil, zap (grumpy cloud), rocket (firework into space), chomp (number monster), melt, pop (pumped up), piano, banana peel, bees, calculator. Each is slapstick: no blood, no gore, no realistic people or animals, no weapons. The captions are jokes ("got flattened by a falling grand piano").
+- Characters: cartoon "beans". A correct guess triggers a death scene for the player who was guessed. A wrong guess hurts nobody.
+- Death scenes (`DEATHS`, `CAPTION` in `src/base.js`): anvil, zap (grumpy cloud), rocket (firework into space), chomp (number monster), melt, pop (pumped up), piano, banana peel, calculator, and in builds from `team/hl-next3` also snowball, icicle and snowman. Each is slapstick: no blood, no gore, no realistic people or animals, no weapons. The captions are jokes ("got flattened by a falling grand piano").
 - Frequency: every finished game contains at least one death scene (the loser's), and a 6 player friends game contains several. So violence is part of the core loop, not rare.
 - Text from users: only the nickname (max 12 characters, `maxlength="12"`), shown to the people in the same game. Public Play filters it with a short word list (`BAD` and `tameName` in `src/main.js`), friends rooms do not filter.
 - No chat. Taunts are 6 fixed emoji (`TAUNTS`).
 - No gambling. Coins come only from winning (not purchasable), there is no real money, no loot box, no random paid reward.
 - No sexual content, no profanity in the game text, no alcohol, tobacco, drugs, no horror (death scenes are comedic), no medical or wellness topics.
 - No web view, no browsing (the privacy and terms links open the website in the system browser [GUESS, depends on wrapper; if they open in an in-app web view limited to those two pages, it still is not "unrestricted web access"]).
-- Ads: interstitials from AdMob between games in app builds.
-- No parental controls, no age assurance.
+- Ads: the Android release of December 29, 2026 has AdMob full-screen ads between rated duels and an ad the player can choose to watch for a hat. Google is asked for ads rated G only. The iPhone app: not settled.
+- No parental controls. Android asks Google Play for the player's age range where a law requires it, and turns ads and statistics off under 13.
 - Online play with strangers (random matchmaking in Play).
 
 ## 2. Apple age rating questionnaire (App Store Connect > App Information)
@@ -67,11 +67,11 @@ Proposed answers [UNVERIFIED wording, the IARC questions are only visible in the
 | Gambling (real or simulated) | No |
 | Horror or fear | No |
 | Users can interact or exchange content | Yes for interaction (they play together and see nicknames and fixed emoji taunts). No user to user free text, images or voice. Share location: No |
-| Digital purchases | Yes if "Remove ads" is shipped in this build (one-time purchase), else No |
+| Digital purchases | No. The game sells nothing |
 | Does the app share the user's location with others | No |
 | Does it include unrestricted web access | No |
 
-Likely results [GUESS, check the Summary page]: ESRB Everyone 10+ (fantasy violence), PEGI 7 (non realistic violence towards fantasy characters; Play's own doc says PEGI 12 is for "more graphic violence toward fantasy characters", [VERIFIED] https://support.google.com/googleplay/answer/6209544), USK 6 or 12, and IARC generic 7+ or 12+ elsewhere. Play will also show interactive element labels such as "Users Interact" and "In-app purchases" [UNVERIFIED: the Play page said it could not confirm these exact labels, but said interactive features are shown under "Read more", [VERIFIED]].
+Likely results [GUESS, check the Summary page]: ESRB Everyone 10+ (fantasy violence), PEGI 7 (non realistic violence towards fantasy characters; Play's own doc says PEGI 12 is for "more graphic violence toward fantasy characters", [VERIFIED] https://support.google.com/googleplay/answer/6209544), USK 6 or 12, and IARC generic 7+ or 12+ elsewhere. Play will also show interactive element labels such as "Users Interact" [UNVERIFIED: the Play page said it could not confirm these exact labels, but said interactive features are shown under "Read more", [VERIFIED]].
 
 Important: a content rating is a minimum maturity level, not the age the app is designed for ([VERIFIED] https://support.google.com/googleplay/answer/6209544). Target audience is a separate form, see section 4.
 

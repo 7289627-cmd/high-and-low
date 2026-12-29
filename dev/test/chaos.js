@@ -1,9 +1,11 @@
 // Chaos test: 4 phones, random leaving, a phone that goes silent for a while, an idle player.
 // Pass = every game still reaches a winner, no page errors, no frozen event loop.
 const {JSDOM}=require('jsdom');const act=require('./act.js');const fs=require('fs');
-let html=fs.readFileSync('/home/claude/hl/site/index.html','utf8');
+const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
+let html=fs.readFileSync(SITE+'/index.html','utf8');
 html=html.replace(/<script src="[^"]*"><\/script>/g,'').replace(/<link [^>]*>/g,'').replace(/<meta http-equiv[^>]*>/,'');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const cpu=()=>{const u=process.cpuUsage();return (u.user+u.system)/1000}; // processor time, so a busy PC is not mistaken for a frozen game
 async function game(seed){
   let s=seed;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;
   const hub={},muted=new Set();
@@ -17,16 +19,16 @@ async function game(seed){
   const code=A.$('.code').textContent;
   for(const [w,n] of [[B,'Bee'],[C,'Cee'],[D,'Dee']]){w.$('#nameIn').value=n;w.$('#nameIn').dispatchEvent(new w.Event('input'));w.$('#codeIn').value=code;w.$('#codeIn').dispatchEvent(new w.Event('input'));w.$('#joinBtn').click();await wait(350)}
   if(A.eval('G.players.length')!==4)return 'lobby did not fill';
-  A.$('#startBtn').click();await wait(400);
+  A.$('#startBtn').click();await act.pads(A,B,C,D);
   for(const w of [A,B,C,D]){const n=String(100+Math.floor(rnd()*800));for(const k of n)w.$('.key[data-k="'+k+'"]').click();w.$('#lockBtn').click()}
   const leaver=[B,C,D][Math.floor(rnd()*3)],sleeper=[B,C,D].filter(w=>w!==leaver)[Math.floor(rnd()*2)],idler=[B,C,D].find(w=>w!==leaver&&w!==sleeper);
   const leaveAt=40+Math.floor(rnd()*120),sleepAt=30+Math.floor(rnd()*100),sleepLen=60+Math.floor(rnd()*60);
-  let left=false,over=false,lastBeat=Date.now(),maxGap=0,t=0;
+  let left=false,over=false,lastBeat=cpu(),maxGap=0,t=0;
   for(;t<5000&&!over;t++){
-    const now=Date.now();maxGap=Math.max(maxGap,now-lastBeat);lastBeat=now;
+    const now=cpu();maxGap=Math.max(maxGap,now-lastBeat);lastBeat=now;
     if(t===sleepAt)muted.add(sleeper.tag);
     if(t===sleepAt+sleepLen){muted.delete(sleeper.tag);try{sleeper.document.dispatchEvent(new sleeper.Event('visibilitychange'))}catch(e){}}
-    if(t===leaveAt&&!left){left=true;try{leaver.$('#leaveBtn').click();await wait(80);leaver.$('#leaveBtn').click()}catch(e){}}
+    if(t===leaveAt&&!left){left=true;try{leaver.$('#leaveBtn').click();leaver.$('#quitBtn')?.click()}catch(e){}}
     act(A);if(!left||leaver!==B)act(B);if(!left||leaver!==C)act(C);if(!left||leaver!==D)act(D);
     // the idler stops acting for a stretch: the idle cap must move the game along
     if(idler&&t>80&&t<160){/* act() above already ran; undoing is not possible, so idle is modelled by the sleeper */}
@@ -43,5 +45,5 @@ async function game(seed){
 (async()=>{
   const seeds=(process.argv[2]||'11,29,47').split(',').map(Number);const bad=[];
   for(const sd of seeds){const r=await game(sd);if(r)bad.push('seed '+sd+': '+r);else console.error('seed',sd,'ok')}
-  console.log(bad.length?'FAIL chaos: '+bad.join(' | '):'PASS chaos ('+seeds.length+' games)');process.exit(0);
+  console.log(bad.length?'FAIL chaos: '+bad.join(' | '):'PASS chaos ('+seeds.length+' games)');process.exit(bad.length?1:0);
 })();

@@ -1,0 +1,8 @@
+{
+  "name": "high-and-low-tests",
+  "private": true,
+  "description": "Test-only dependencies. Install with: npm ci --prefix dev/test",
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}

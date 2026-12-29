@@ -1,0 +1,12 @@
+.nexthat{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,260px);margin:2px auto;font-family:var(--display);font-size:18px}
+.nexthat .nx-bean{flex:none;height:40px;overflow:hidden}
+.nexthat .nx-bean svg{width:44px;height:auto;display:block;overflow:visible}
+.nexthat .nx-bar{flex:1;height:16px;border:3px solid var(--ink);border-radius:999px;background:var(--white);overflow:hidden}
+.nexthat .nx-bar i{display:block;height:100%;background:var(--green)}
+.pk-hat.locked.ad{cursor:pointer}
+.pk-hat.locked.ad .hb{opacity:.75;filter:none}
+.pk-hat .lockb svg{width:14px;height:14px}
+.hat-ad .btn{display:flex;align-items:center;justify-content:center;gap:8px}
+.hat-ad .btn svg{width:22px;height:22px;flex:none}
+.rp-acts .rp-mail{color:var(--ink);font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:center}
+.hat-ad .look-me svg{width:120px;height:auto;aspect-ratio:100/140;display:block;margin:0 auto;overflow:visible}

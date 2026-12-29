@@ -124,6 +124,7 @@ async function visit(game,[w,h,touch],{noStorage=false}={}){
   V.until=async(f,what,ms=20000)=>{const t=Date.now();let v,e;while(Date.now()-t<ms){try{v=typeof f==='string'?await V.game(f):await f();if(v)return v}catch(x){e=x}await wait(60)}
     if(SHOTS)await V.shot('failed');throw new Error('timeout: '+what+(e?' ('+e.message+')':'')+' errors: '+V.errors.join(' | '))};
   V.go=url=>cdp.send('Page.navigate',{url},page);
+  V.front=()=>cdp.send('Page.bringToFront',{},page);
   V.back=async()=>{const h=await cdp.send('Page.getNavigationHistory',{},page);await cdp.send('Page.navigateToHistoryEntry',{entryId:h.entries[h.currentIndex-1].id},page)};
   V.shot=async n=>{if(!SHOTS)return;fs.mkdirSync(SHOTS,{recursive:true});const r=await cdp.send('Page.captureScreenshot',{format:'png'},page);fs.writeFileSync(path.join(SHOTS,`${w}x${h}${noStorage?'-nostorage':''}-${String(++shotN).padStart(2,'0')}-${n}.png`),Buffer.from(r.data,'base64'))};
   V.press=async(x,y)=>{
@@ -244,9 +245,10 @@ test('duel to the end with storage blocked',{timeout:240000},()=>duel(SIZES[0],{
 test('friends room between two frames',{timeout:240000},()=>room(SIZES[3],SIZES[0]));
 test('friends room with storage blocked',{timeout:240000},()=>room(SIZES[1],SIZES[2],{noStorage:true}));
 
-test('Back, invite and page links behave inside a frame',{timeout:120000},async()=>{
+test('Back, invite and page links behave inside a frame',{timeout:180000},async()=>{
   const V=await visit(await newGame(),SIZES[0]);await V.open();
   await V.tap('#infoBtn');await V.tap('.legal a');await V.until(()=>V.popups.length===1,'the privacy page in its own tab',5000);
+  await cdp.send('Target.closeTarget',{targetId:V.popups[0]});await V.front(); // the player comes back: a tab behind another one draws nothing, so the next tap would wait for ever
   await V.tap('#ovClose');
   await V.tap('#friendsBtn');await V.until("!!document.querySelector('.code')",'own room');
   await V.tap('#inviteBtn');

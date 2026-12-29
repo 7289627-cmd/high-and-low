@@ -93,8 +93,8 @@ if(e.t==='snap'&&!snapChecked){
     const bs=b0?b0[0]+b0[1]:0;
     if(!b0||bs!==80)bad.push('spend wrong, balances '+JSON.stringify(b0));
     else{
-      const exp=b0.map((v,i)=>v+(pids[i]===wp?5:0));
-      if(JSON.stringify(exp)!==JSON.stringify(b1))bad.push('winner coins wrong '+JSON.stringify([b0,b1,wp]));
+      const exp=b0.map((v,i)=>v+(pids[i]===wp?10:5));
+      if(JSON.stringify(exp)!==JSON.stringify(b1))bad.push('coins wrong: 5 for the first game of the day, 5 more for the winner '+JSON.stringify([b0,b1,wp]));
     }
     console.log('coins',JSON.stringify(b0),JSON.stringify(b1),'winner',wp);
   }

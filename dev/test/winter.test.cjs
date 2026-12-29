@@ -96,6 +96,18 @@ test('every winter knockout is drawn, named and heard in every language', async 
   }
 });
 
+test('every knockout plays with every hat, on the loser and on the winner', async t => {
+  const w = await open(t);
+  w.eval(winter);
+  assert.equal(w.eval('[ACCBOX.length,HAT_NAMES.length,HAT_NEED.length].every(n=>n===ACC.length)'), true, 'a hat misses its box, its name or its number of wins');
+  w.eval(`NAME='Omi';startSolo();G.phase='play';G.sub=[]`);
+  const bad = JSON.parse(w.eval(`JSON.stringify(DEATHS.flatMap(k=>ACC.map((_,h)=>{try{
+    G.players[0].k=h;G.players[1].k=h;G.players[1].a=0;G.players[1].d=k;showScene(k,G.players[1],'','',100,G.players[0]);
+    return /undefined|NaN/.test(document.querySelector('.stage').innerHTML)?k+' '+HAT_NAMES[h]:''}catch(e){return k+' '+HAT_NAMES[h]+': '+e.message}})).filter(Boolean))`));
+  assert.deepEqual(bad, []);
+  assert.deepEqual(w.errors, []);
+});
+
 const sides = [['this version without the file', page, false]];
 if (process.env.HL_OLD) sides.push(['the older version', read(process.env.HL_OLD), false]);
 for (const [name, other] of sides) for (const newHosts of [true, false]) {

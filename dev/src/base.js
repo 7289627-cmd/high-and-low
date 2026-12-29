@@ -85,7 +85,7 @@ function actor(p,deadAt,cls=''){
 
 /* ---------- Death scenes v3: three-beat cartoons (setup, gag, aftermath) ---------- */
 const SCENE_MS={anvil:4600,zap:4400,rocket:4600,chomp:4800,melt:4800,pop:4600,piano:4600,banana:4800,calc:4800};
-const ACCBOX=['30 -16 40 36','40 -14 20 30','18 -2 76 30','52 -2 34 30','38 -10 34 30','14 30 72 36','20 -12 60 32','12 -16 76 38','0 -16 100 42','22 -16 56 38','0 -12 100 44','20 -10 60 22'];
+const ACCBOX=['30 -16 40 36','40 -14 20 30','18 -2 76 30','52 -2 34 30','38 -10 34 30','14 30 72 36','20 -12 60 32','12 -16 76 38','0 -16 100 42','22 -16 56 38','0 -12 100 44','20 -10 60 22','18 -16 64 42','18 -10 64 38','0 -12 100 36','20 -14 60 36','4 -14 92 40','18 -16 64 42','10 -16 80 42','16 -16 68 44']; // one for each hat in ACC
 function accSVG(p,w){const i=(p.acc||0)%ACC.length;return `<svg viewBox="${ACCBOX[i]}" style="width:${w}px;display:block;overflow:visible">${ACC[i]()}</svg>`}
 const STAR3=`<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.4L12 18l-6.6 3.9 1.8-7.4L1.5 9.6 9 9z" fill="#FFD23F" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const NOTE3=c=>`<svg viewBox="0 0 24 24"><path d="M9 18V6l12-2v12" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M9 6l12-2v4L9 10z" fill="${INK}"/><ellipse cx="6" cy="18.5" rx="4.6" ry="3.6" fill="${c}" stroke="${INK}" stroke-width="2.2"/><ellipse cx="18" cy="16.5" rx="4.6" ry="3.6" fill="${c}" stroke="${INK}" stroke-width="2.2"/></svg>`;

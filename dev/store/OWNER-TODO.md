@@ -49,7 +49,7 @@ Source tags in [brackets] are worker reports in `reports/`. Updated Nov 15, 2026
 - [ ] Fake host / matchmaking spam / signed messages (server needed for a real fix). Recommendation: accept for launch. [a14]
 - [ ] Reduce home-scene animations on low-end phones (visual change). [a10]
 - [x] Powers use drawn icons now. The only emoji left are the six reactions. [a11, c04]
-- [ ] Hidden bots: no "BOT" tag; disclosed only in the "i" sheet, privacy page and store text. Accept? [a05]
+- [x] Hidden bots: settled by the rules check of December 29, 2026. Every computer player carries the mark BOT. [a05]
 - [ ] Name filter word lists: review the hard calls (e.g. "Dick Van Dyke" is blocked in Play). Lists are in `src/names.js`. [a09]
 - [ ] Legal review: liability cap, ratings reset, under-13 line vs EEA age 16, international transfers. Recommendation: have a lawyer look. [b05]
 - [ ] Publish or hide the dev pages `site/deaths.html`, `site/sounds.html` (app build already excludes them). [a14, a04]

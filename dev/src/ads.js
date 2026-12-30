@@ -12,6 +12,8 @@
    A full-screen ad may come between the knockout and the result of a rated duel, see due(). */
 /* Nothing in the first 4 finished duels on this phone, then at most every second one, 3 minutes apart, 8 a day. */
 const AD_FREE=4,AD_EVERY=2,AD_GAP=180000,AD_DAY=8;
+/* Taps do nothing this long before an ad opens. */
+const AD_REST=700;
 const HLAds={
   attempted:new Set(),
   noAds(){try{return localStorage.getItem('hl-noads')==='1'}catch(e){return false}},

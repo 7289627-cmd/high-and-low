@@ -1,27 +1,37 @@
-/* ---------- Anonymous play stats ----------
-   One row per event in the Supabase table "events". No names, no room codes, no free text. One exception: a player report holds the shown name of the reported player.
-   sid is a random id kept on this device so repeat visits can be counted. */
-const TRACK_V=1;
+/* ---------- Anonymous play stats (Android app only) ----------
+   One row per event in the Supabase table "events". No names, no room codes, no free text, and nothing that follows a person: sid is random, new at every start and never stored.
+   The website sends none: asking everybody in Europe for consent first would be worse. A player report uses the same table, see trackReport. */
+const TRACK_V=2;
 /* Build code, sent as props.b on every event. Bump it on each release (one place). Short code: letters, digits, dot. */
-const HL_VER='2612.2';
+const HL_VER='2612.3';
 let trackSid=null,trackT0=0,trackGame=null,trackQ0=0,trackW=null;
-function trackId(){
-  if(trackSid)return trackSid;
-  let s=null;try{s=localStorage.getItem('hl-sid')}catch(e){}
-  if(!s||!/^[a-z0-9]{12}$/.test(s)){s='';const a='abcdefghijklmnopqrstuvwxyz0123456789';for(let i=0;i<12;i++)s+=a[Math.floor(Math.random()*36)];try{localStorage.setItem('hl-sid',s)}catch(e){}}
-  return trackSid=s;
+function trackNew(){let s='';const a='abcdefghijklmnopqrstuvwxyz0123456789';for(let i=0;i<12;i++)s+=a[Math.floor(Math.random()*36)];return s}
+function trackId(){return trackSid||(trackSid=trackNew())}
+/* Whole days since this phone first played, 0 to 60: shows whether players come back without knowing who they are. The date stays on the phone. */
+function trackDay(){
+  if(!window.HLNative)return 0;
+  const today=Math.floor(Date.now()/864e5);let f=parseInt(LS.get('hl-first'),10);
+  if(!(f>0&&f<=today)){f=today;LS.set('hl-first',f)}
+  return Math.min(60,today-f);
+}
+/* Promise<boolean>: true once the server has stored the row. */
+function trackPost(ev,props,sid){
+  const c=window.HL_CONFIG,no=Promise.resolve(false);
+  if(!c||!c.url||!/^https:\/\//.test(c.url)||typeof fetch!=='function')return no;
+  if(/[#&]player=/.test(location.hash))return no; // test tabs
+  return fetch(c.url+'/rest/v1/events',{method:'POST',keepalive:true,
+    headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify({ev,sid:sid||trackId(),props:Object.assign({v:TRACK_V,b:HL_VER},props||{})})}).then(r=>!!(r&&r.ok),()=>false);
 }
 function track(ev,props){
   try{
-    const c=window.HL_CONFIG;
-    if(!c||!c.url||!/^https:\/\//.test(c.url)||typeof fetch!=='function'||window.HL_NO_TRACK)return;
-    if(/[#&]player=/.test(location.hash))return; // test tabs
+    if(!window.HLNative||window.HL_NO_TRACK)return;
     if(window.HL_AGE_CHECK){window.HL_AGE_CHECK.then(()=>track(ev,props));return} // the app is still asking the store about this player's age (hlnative.js clears this)
-    fetch(c.url+'/rest/v1/events',{method:'POST',keepalive:true,
-      headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json','Prefer':'return=minimal'},
-      body:JSON.stringify({ev,sid:trackId(),props:Object.assign({v:TRACK_V,b:HL_VER},props||{})})}).catch(()=>{});
+    trackPost(ev,props);
   }catch(e){}
 }
+/* A report about a player is for safety, not statistics: it goes out from every version that has the button. Its number is its own, so it cannot be joined to the games of the person who reports. */
+function trackReport(props){try{return trackPost('report',props,trackNew())}catch(e){return Promise.resolve(false)}}
 function trackKind(){return typeof isPub!=='undefined'&&isPub?'play':(mode==='solo'?'practice':'friends')}
 // Play mode code s/m/l from the range (matches MODES in rating.js)
 function trackMode(max){return max===100?'s':max===10000?'m':max===100000?'l':null}

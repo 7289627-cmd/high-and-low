@@ -9,12 +9,12 @@ const BLOCK=['fuck','FUCK','fuuuck','f u c k','f.u.c.k','f_u-c_k','fvck'.replace
  'puta','PUTA','puto','hijueputa','hijo de puta','hijodeputa','putamadre','pendejo','P3ND3J0','cabron','cabrón','mierda','M13RD4','chingada','chingar','maricon','maricón','verga','culo','pinche','joder','idiota','estúpido','imbécil','gilipollas','pelotudo','coño','sudaca',
  'admin','Admin','4dmin','Administrator','moderator','M0derator','official','Official','Mod','mods','bot','B0T','bots','staff','support','system','owner','HighAndLow','High Low',
  '12345','1234567','...','___','---','???','007','','   ','😀','💀💀','​','​​','🖕','fu​ck','f😀uck','ｆｕｃｋ','fսck'.replace('ս','u'),'fuсk'];
-BLOCK.push('Asss','Boooob','Niiigger','Piiiss','c0nn'.slice(0,0)+'fuuuuck');
+BLOCK.push('KKK','kkk','k k k','Asss','Boooob','Niiigger','Piiiss','c0nn'.slice(0,0)+'fuuuuck');
 for(const b of BLOCK)t('block '+JSON.stringify(b),nameOK(b),false);
 const ALLOW=['Bob','Con','Pis','As','Therapist','Cassie','cassie','Assassin','Hancock','Peacock','Cockburn','Dickens','Dickinson','Scunthorpe','Class','Classic','Bass','Mass','Pass','Grass','Glass','Assist','Sussex','Essex','Middlesex','Matsuko','Analise','Canal','Titan','Titus','Cumberland','Cucumber','Document','Shiitake'.replace('ii','i').slice(0,3)+'ne','Raccoon','Spice','Spicy','Therapist','Grape','Drape','Skip','Hello','Mia','Leo','Zoe','Omar','Dodgy','Bean','Pickle','Noodle','Biscuit','Waffle','Turnip','Host','Player','You','Ana','Anna','Dani','Vergara','Verga'.slice(0,4)+'ra','Pedro','Pedroza','Computadora','Compu','Putnam','Pera','Zora','Pola','Paco','Jose','José','Muñoz','Niño','Ñandú','Zoë','Chloé','Björn','Fukuda','Fukushima','Nazir','Nazia','Mikasa','Skywalker','Bot'.replace('Bot','Botany'),'Robot','Abbott','Moderna','Modest','Official1'.replace('Official1','Offal'),'Admiral','Sam 2','Mia99','xX_Gamer_Xx','CS2 Pro','Player 1','2Fast','Ryo','Юрий','Алекса','李雷','محمد','Dr. Who','J R','Big Dave','Sleepy Taco','Mr Pickle','Dan The Man','Rocky 7','Hannah','Shannon','Sixx','Cox'];
 for(const a of ALLOW)t('allow '+JSON.stringify(a),nameOK(a),true);
 // lite (private friends rooms): only the strong substring list
-const LB=['fuck','f u c k','sh1t','n1gga','cunt','pendejo','mierda','hijueputa','p0rn'];
+const LB=['Nazi','kike','spic','rapist','KKK','k.k.k','fuck','f u c k','sh1t','n1gga','cunt','pendejo','mierda','hijueputa','p0rn'];
 for(const b of LB)t('lite block '+b,nameOK(b,true),false);
 const LA=['Dick','Dick Van Dyke','cock','ass','sex','puta','Admin','bot','12345','','😀','Cox','Hancock','Mod','verga','Scunthorpe'];
 for(const a of LA)t('lite allow '+JSON.stringify(a),nameOK(a,true),true);

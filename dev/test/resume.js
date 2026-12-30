@@ -40,7 +40,7 @@ function world(){
       const locks={n:0,active:0};
       const dom=new JSDOM(pg||html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'+tag+Math.random().toString(36).slice(2,6),
         beforeParse(w){const fc=client(tag);w.supabase={createClient:()=>fc};w.HL_CONFIG={url:'x',key:'y'};
-          w.events=[];w.fetch=(u,o)=>{w.events.push(JSON.parse(o.body));return Promise.resolve({})}; // play stats stay here
+          w.events=[];w.fetch=(u,o)=>{if(o&&o.body)w.events.push(JSON.parse(o.body));return Promise.resolve({})}; // play stats stay here
           if(br){Object.defineProperty(w,'localStorage',{value:br.store});Object.defineProperty(w.navigator,'locks',{value:br.locks(w)})}
           w.HL_TEST_TIMER_MS=1200;w.HL_TEST_WD_MS=3000;Object.assign(w,hooks||{});
           w._vis='visible';Object.defineProperty(w.document,'visibilityState',{get:()=>w._vis,configurable:true});
@@ -153,7 +153,7 @@ async function scenario(name,fn){
     W.mute('B');const t0=Date.now();
     await drive([A,B,C],()=>js(A,'G.players.find(p=>p.name==="Bee").bot')===1,40000);
     const rep=js(A,'G.players.find(p=>p.name==="Bee")');
-    if(rep.bot!==1||rep.hb!==1||rep.ez!==1)return 'B was not replaced by a hidden easy bot '+JSON.stringify(rep);
+    if(rep.bot!==1||rep.hb!==1||rep.ez!==1)return 'B was not replaced by an easy bot '+JSON.stringify(rep);
     info('B replaced after '+Math.round((Date.now()-t0)/1000)+'s (test GONE=12s, real 90s)');
     W.unmute('B');B.setVis('visible');await wait(2500);
     // what does the returning phone show?
@@ -292,7 +292,7 @@ async function scenario(name,fn){
     if(!await until(()=>Q.eval('oppAway()'),30000))return 'test setup: Q still hears the host';
     await wait(6500);
     if(Q.$('#app').textContent.includes(NP+' lost connection'))return 'the offline phone blames the other player';
-    W.close(Q);const R=W.phone('R',RATED,bQ);
+    W.close(Q);const R=W.phone('R',{...RATED,HLNative:{}},bQ); // the app: only it sends play stats
     if(!await until(()=>R.eval('myElo()')===e0-stake,1500))return 'going offline and closing dodged the loss: '+e0+'->'+R.eval('myElo()')+', stake '+stake;
     const st=JSON.stringify(R.events.filter(e=>e.ev==='rated').map(e=>[e.props.won,e.props.elo,e.props.m]));
     if(st!=='[[0,1000,"s"]]')return 'play stats of this loss should be rounded and name the mode: '+st;

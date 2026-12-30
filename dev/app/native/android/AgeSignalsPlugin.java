@@ -15,14 +15,15 @@ import com.google.android.play.agesignals.model.ApplicableAgeFeature;
 
 /**
  * Asks Google Play about the player's age only where a law makes the store pass it on.
- * Answers one thing: quiet = true when the player is under 13, or when their age is not settled in such a place.
- * The game then loads no ads and sends no play statistics. The age itself never leaves this class and is not stored.
+ * Answers two things. quiet: in such a place the player is not known to be an adult, so the game loads no ads and sends no play statistics.
+ * child: the player is known to be under 13, so the game also gives them a ready-made name. The age itself never leaves this class and is not stored.
  * Everywhere else nobody is asked anything.
  */
 @CapacitorPlugin(name = "AgeSignals")
 public class AgeSignalsPlugin extends Plugin {
 
-    private static final int FIRST_AGE = 13;
+    private static final int TEEN = 13;
+    private static final int ADULT = 18;
 
     @PluginMethod
     public void check(PluginCall call) {
@@ -31,11 +32,11 @@ public class AgeSignalsPlugin extends Plugin {
             manager.getApplicableAgeFeatures(ApplicableAgeFeaturesRequest.builder().build())
                 .addOnSuccessListener(result -> {
                     if (result.features() != null && result.features().contains(ApplicableAgeFeature.MANDATORY_SHARING)) askAccess(manager, call);
-                    else answer(call, false);
+                    else answer(call, false, false);
                 })
-                .addOnFailureListener(e -> answer(call, false)); // no Play Store or no answer: nothing says that a rule applies here
+                .addOnFailureListener(e -> answer(call, true, false)); // Google Play cannot say whether a rule applies here, so take the careful way
         } catch (RuntimeException e) {
-            answer(call, false);
+            answer(call, true, false);
         }
     }
 
@@ -45,11 +46,11 @@ public class AgeSignalsPlugin extends Plugin {
                 .addOnSuccessListener(access -> {
                     Integer status = access.ageSignalsStatus();
                     if (status != null && status == AgeSignalsStatus.SHARED) askAge(manager, call);
-                    else answer(call, true);
+                    else answer(call, true, false);
                 })
-                .addOnFailureListener(e -> answer(call, true));
+                .addOnFailureListener(e -> answer(call, true, false));
         } catch (RuntimeException e) {
-            answer(call, true);
+            answer(call, true, false);
         }
     }
 
@@ -57,18 +58,19 @@ public class AgeSignalsPlugin extends Plugin {
         try {
             manager.checkAgeSignals(AgeSignalsRequest.builder().build())
                 .addOnSuccessListener(age -> {
-                    Integer upper = age.ageUpper();
-                    answer(call, upper != null && upper < FIRST_AGE);
+                    Integer lower = age.ageLower(), upper = age.ageUpper();
+                    answer(call, lower == null || lower < ADULT, upper != null && upper < TEEN);
                 })
-                .addOnFailureListener(e -> answer(call, true));
+                .addOnFailureListener(e -> answer(call, true, false));
         } catch (RuntimeException e) {
-            answer(call, true);
+            answer(call, true, false);
         }
     }
 
-    private void answer(PluginCall call, boolean quiet) {
+    private void answer(PluginCall call, boolean quiet, boolean child) {
         JSObject out = new JSObject();
         out.put("quiet", quiet);
+        out.put("child", child);
         call.resolve(out);
     }
 }

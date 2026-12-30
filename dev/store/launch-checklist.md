@@ -29,7 +29,7 @@ Tags: [VERIFIED] read on the official page 2026-11-14. [UNVERIFIED] not confirme
 - [ ] 3.1 AdMob account and two app entries (iOS, Android). Finish line: two AdMob app ids and one interstitial ad unit per platform.
 - [ ] 3.2 Consent: Google UMP message for EEA and UK, created in AdMob. Finish line: the message shows on a test device in a test EEA location and the ad request is blocked or limited until you answer. Needed because without a Google certified consent tool only limited ads serve in the EEA and UK from 2024-01-16 ([VERIFIED] https://developers.google.com/admob/ios/privacy/gdpr?hl=en).
 - [ ] 3.3 ATT decision (iOS). Finish line: either no ATT prompt and no IDFA read with App Privacy "no tracking", or an ATT prompt string plus "tracking yes". See `privacy-answers.md` 3c.
-- [ ] 3.4 Ad content settings. Finish line: AdMob blocked categories set for a 13+ audience, child-directed tag off [GUESS about setting names].
+- [ ] 3.4 Ad content settings. Finish line: AdMob blocked categories set for a 13+ audience. The app itself sends the child-directed tag and the G rating with every request since 1.0.12.
 - [ ] 3.5 Ads-only build. Finish two matches on a device. A ready interstitial should appear once as each result opens. Verify that closing it returns to that result, exiting a match early skips the ad, and the results controls work when an ad is unavailable.
 
 ## Phase 4: Builds
@@ -45,7 +45,7 @@ Tags: [VERIFIED] read on the official page 2026-11-14. [UNVERIFIED] not confirme
 - [ ] 5.2 Screenshots. Finish line: the portrait shots in `listing.md`, "Pictures" (Apple allows up to 10, Play 8, minimum 2 for Play, [VERIFIED]). Apple exact device sizes [UNVERIFIED]: open https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/ and match the current required size set.
 - [ ] 5.3 Listing text pasted. Finish line: name, subtitle, promotional text (170), keywords (100), description for Apple; title, short description (80), full description for Play, all showing within limits in the consoles ([VERIFIED] limits in `listing.md`, "Rules this text follows").
 - [ ] 5.4 URLs. Finish line: privacy policy URL, support URL, marketing URL (optional) saved in Apple and Play; the Play data safety form links the privacy policy ([VERIFIED], required even if no data collected).
-- [ ] 5.5 Copyright and credits. Finish line: the "i" sheet credit lines match the licenses (Kenney, rubberduck CC0, FluidR3 CC BY 3.0), as in `site/terms.html`.
+- [ ] 5.5 Copyright and credits. Finish line: the "i" sheet credit lines match the licenses (all sounds CC0), as in `terms.html` and `vendor/licenses.txt`.
 
 ## Phase 6: Forms
 

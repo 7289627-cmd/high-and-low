@@ -51,12 +51,13 @@ test('a new player agrees once and is not asked again', async t => {
   const { w } = await open(t);
   assert.ok(asked(w));
   assert.equal(w.document.querySelectorAll('.terms-ask button').length, 1);
-  assert.equal(w.localStorage.getItem('hl-terms'), null, 'remembered before the tap');
+  assert.equal(w.localStorage.getItem('hl-terms2'), null, 'remembered before the tap');
   $(w, '#ov').click();
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.ok(asked(w), 'a tap beside the sheet or Escape is no answer');
   const before = { ...w.localStorage };
   assert.ok(asked((await open(t, { saved: before })).w), 'closing the app without an answer must ask again');
+  assert.ok(asked((await open(t, { saved: { 'hl-terms': '1' } })).w), 'the Terms have changed since then');
   $(w, '#termsOk').click();
   assert.equal($(w, '#ov').hidden, true);
   assert.equal(w.eval('view'), 'home');
@@ -83,14 +84,14 @@ test('an invite is one tap further away, not more', async t => {
   await until(w, `view==='game'&&code==='ABCD'&&connected`);
   assert.equal($(w, '#ov').hidden, true);
   assert.deepEqual(w.errors, []);
-  const old = (await open(t, { hash: '#room=ABCD', saved: { 'hl-name': '"Omi"', 'hl-terms': '1' } })).w;
+  const old = (await open(t, { hash: '#room=ABCD', saved: { 'hl-name': '"Omi"', 'hl-terms2': '1' } })).w;
   await until(old, `view==='game'&&code==='ABCD'&&connected`);
 });
 
 test('Terms and Privacy open over the game, close again, and keep the invite', async t => {
   const { w } = await open(t, { hash: '#room=ABCD' });
   await until(w, `ui.codeIn==='ABCD'`);
-  for (const [file, title] of [['terms.html', 'Terms'], ['privacy.html', 'Privacy']]) {
+  for (const [file, title] of [['terms.html', 'Terms'], ['privacy.html', 'Privacy Policy']]) {
     $(w, `.terms-ask a[href="${file}"]`).click();
     await until(w, `!!document.querySelector('.terms-page h2')`);
     assert.equal($(w, '.terms-page h2').textContent, title);
@@ -103,7 +104,7 @@ test('Terms and Privacy open over the game, close again, and keep the invite', a
     assert.ok(asked(w));
   }
   assert.equal(w.location.href, 'https://localhost/#room=ABCD');
-  assert.equal(w.localStorage.getItem('hl-terms'), null, 'reading is not agreeing');
+  assert.equal(w.localStorage.getItem('hl-terms2'), null, 'reading is not agreeing');
   assert.deepEqual(w.errors, []);
 });
 

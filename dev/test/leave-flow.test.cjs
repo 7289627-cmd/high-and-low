@@ -39,7 +39,7 @@ async function phone(t) {
   w.HL_NATIVE_CONFIG = { ADS_ENABLED: false };
   w.HL_NO_TRACK = true;
   w.require = require('node:module').createRequire(path.join(dev, 'app', 'native', 'hlnative.js'));
-  w.localStorage.setItem('hl-terms', '1'); // agreed before, see app/test/terms.test.cjs
+  w.localStorage.setItem('hl-terms2', '1'); // agreed before, see app/test/terms.test.cjs
   for (const text of [wrapper, game]) {
     const script = w.document.createElement('script');
     script.text = text;

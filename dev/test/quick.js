@@ -41,7 +41,7 @@ const started=s=>(s.ph==='secrets'||s.ph==='play')&&s.n===2;
   const sa=await until(A,started,9000);
   if(!sa)fail('(a) not started in 8s '+A.eval('JSON.stringify([view,mode,G&&G.phase,G&&G.players.length])'));
   if(sa.bots!==1)fail('(a) expected 1 hidden bot, got '+sa.bots);
-  if(/BOT/.test(A.$('#app').textContent))fail('(a) BOT tag visible');
+  if(!/BOT/.test(A.$('#app').textContent))fail('(a) the computer player is not marked BOT');
   if(A.errs.length)fail('(a) page errors '+A.errs.join('|'));
   if(A.eval('LS.get("hl-session")'))fail('(a) public room saved a rejoin session');
   // a2) Back asks first in number picking, then leaves.

@@ -1,5 +1,5 @@
 /* Store builds only: before a new player can enter a name that others see, one tap agrees to the Terms (Google asks for it).
-   Asked once, remembered as hl-terms. Players from before this question are asked too. The website does not contain this file.
+   Asked once, remembered as hl-terms2. Players from before this question are asked too. The website does not contain this file.
    The words live here and not in src/locales, so the website does not download them.
    [..] is the link to the Terms, {..} the link to the privacy page. */
 var WORDS = {
@@ -15,7 +15,7 @@ var WORDS = {
   'zh-Hant': ['其他玩家會看到你的名字，所以請先同意[服務條款]和{隱私權政策}。', '同意'],
   ko: ['다른 플레이어에게 이름이 보이니, 먼저 [이용약관]과 {개인정보 처리방침}에 동의해 주세요.', '동의']
 };
-var KEY = 'hl-terms';
+var KEY = 'hl-terms2';   // a new number asks everybody again: do that when something important in the Terms or the privacy page changes
 var CSS = '.terms-ask p{color:var(--ink);font-size:18px;line-height:1.75;text-wrap:pretty}' +
   '.terms-ask a{color:var(--ink);font-weight:800;text-underline-offset:3px}' + // no padding: the two links can sit on neighbouring lines, and the later one would take taps meant for the other
  

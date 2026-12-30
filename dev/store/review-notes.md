@@ -25,7 +25,7 @@ High & Low is a number guessing game for two to six players. There is no account
 
 START A DUEL
 1. Open the app. The first time, one screen asks you to agree to the Terms and Privacy Policy. Tap "I agree". Then tap Play. A nickname is optional.
-2. The number picker opens at once. An opponent joins while you pick, within about 12 seconds. If no other player is waiting, a computer player takes the seat. These computer players are not labelled during the match. This is disclosed under the "i" button on the home screen, in the privacy policy and in the store description. These matches count for rating.
+2. The number picker opens at once. An opponent joins while you pick, within about 12 seconds. If no other player is waiting, a computer player takes the seat. Since 1.0.12 these computer players carry the mark BOT before and during the match. The "i" button on the home screen, the privacy policy and the store description say so too. These matches count for rating.
 3. Pick a secret number and tap "Lock it in". A wheel picks who goes first. In the very first duel on a device against a computer player there is no wheel, and you go first.
 4. On your turn tap HIGHER or LOWER, set a number and tap Ask. When 10 or fewer numbers are left, pick one. A right guess knocks the other player out with a short slapstick cartoon (anvil, piano, banana peel and so on). There is no blood.
 
@@ -61,7 +61,7 @@ Google also wants players to accept the terms before posting, and an in-app bloc
 
 Neither page says whether a short nickname alone counts. Somebody has to read the support mailbox, or reports go unanswered. `safety.md` has the details and what is still open.
 
-### 2. Computer players that look like people
+### 2. Computer players that look like people (settled: marked BOT since 1.0.12)
 
 Apple bans misleading features and wants new features described in the notes. [Apple guideline 2.3.1](https://developer.apple.com/app-store/review/guidelines/#2.3.1) The text above says it openly. Leave that part in.
 

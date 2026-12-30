@@ -8,6 +8,7 @@ const {WebSocketServer}=require('ws');
 const SITE=fs.existsSync(__dirname+'/../site')?__dirname+'/../site':__dirname+'/../..'; // working copy, or the repo root
 const PUBLIC='https://7289627-cmd.github.io/high-and-low/';
 const SHOTS=process.env.HL_SHOT_DIR;
+const BANNED='https://7289627-cmd.github.io/high-and-low/banned.json'; // our own list of removed players, the one thing the game reads from its website
 const SIZES=[[390,700,'touch'],[844,390,'touch'],[907,510],[1280,720]];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const cleanup=[];let sitePort,cdp;
@@ -112,7 +113,7 @@ async function visit(game,[w,h,touch],{noStorage=false}={}){
     }
     else if(m.method==='Runtime.exceptionThrown')V.errors.push('page error: '+(p.exceptionDetails.exception?.description||p.exceptionDetails.text));
     else if(m.method==='Runtime.consoleAPICalled'&&p.type==='error')V.errors.push('console: '+p.args.map(a=>a.value||a.description).join(' '));
-    else if(m.method==='Log.entryAdded'&&p.entry.level==='error')!/wake-lock|crbug.com.414348233/.test(p.entry.text)&&V.errors.push('browser: '+p.entry.text+' '+(p.entry.url||''));
+    else if(m.method==='Log.entryAdded'&&p.entry.level==='error'&&p.entry.url!==BANNED/* a PC without internet */)!/wake-lock|crbug.com.414348233/.test(p.entry.text)&&V.errors.push('browser: '+p.entry.text+' '+(p.entry.url||''));
     else if(m.method==='Network.requestWillBeSent')V.requests.push(p.request.url);
   });
   await setup(page);
@@ -172,7 +173,7 @@ async function visit(game,[w,h,touch],{noStorage=false}={}){
     await V.until("typeof roomState!=='undefined'&&roomState==='ok'&&!!document.querySelector('#playBtn')",'the home screen');
   };
   V.done=async()=>{
-    const outside=V.requests.filter(u=>!/^(data:|blob:|about:|https?:\/\/(127\.0\.0\.1|localhost)[:/])/.test(u));
+    const outside=V.requests.filter(u=>!/^(data:|blob:|about:|https?:\/\/(127\.0\.0\.1|localhost)[:/])/.test(u)&&u!==BANNED);
     assert.deepEqual(outside,[],'requests to other sites, such as an ad network');
     assert.deepEqual(V.errors,[],'errors in the page');
     assert.equal(await V.outer('scrollY'),V.scroll,'the website scrolled');

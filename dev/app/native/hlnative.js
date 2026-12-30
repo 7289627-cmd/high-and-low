@@ -19,7 +19,8 @@
     // true = Google's official demo ad units + isTesting. Set to false only for the store build,
     // after the real ids below are filled in. While false, any id still containing "REPLACE" is refused.
     TEST_MODE: true,
-    // Always request non-personalised ads (no ATT prompt needed, see app/README.md).
+    // Always request non-personalised ads (no ATT prompt needed, see app/README.md). Every request is also marked as child-directed
+    // (initAds): the players can be 13 to 17, which many countries count as children, and Google then leaves the advertising ID out.
     NON_PERSONALISED: true,
     // Demo ad units, from Google's test-ads pages:
     //   Android https://developers.google.com/admob/android/test-ads#demo_ad_units
@@ -38,7 +39,7 @@
     },
     LOAD_TIMEOUT_MS: 10000,   // give up waiting for an ad to load when explicitly requested
     SHOW_TIMEOUT_MS: 120000,  // safety net if a close event never arrives
-    AGE_TIMEOUT_MS: 6000      // ads and statistics wait this long for the store's answer about age
+    AGE_TIMEOUT_MS: 6000      // ads and statistics wait this long for the store's answer about age; without one there are none until the next start
   };
   // Tests may override before this script runs: window.HL_NATIVE_CONFIG = { LOAD_TIMEOUT_MS: 50, ... }
   try { var ov = window.HL_NATIVE_CONFIG; if (ov) for (var k in ov) CONFIG[k] = ov[k]; } catch (e) {}
@@ -167,14 +168,17 @@
   }
 
   /* ---------- age (Android): in places where a law makes the store pass it on, for example Texas ----------
-     native/android/AgeSignalsPlugin.java answers {quiet:true} for a player under 13, or when the age is not settled there.
-     Then this app loads no ads and sends no play statistics. The answer is used right away and never stored or sent. */
+     native/android/AgeSignalsPlugin.java answers {quiet:true} there for everybody who is not known to be an adult, and child:true under 13.
+     quiet: no ads and no play statistics. child: also a ready-made name (hlChild in src/main.js).
+     An error, or no answer in time, counts as quiet. The answer is used right away and never stored or sent. */
   var quiet = false, ageDone = Promise.resolve();
   if (platform() === 'android' && plug('AgeSignals')) {
+    var hush = function () { quiet = true; window.HL_NO_TRACK = true; };
+    var LATE = {};
     ageDone = withTimeout(Promise.resolve().then(function () { return plug('AgeSignals').check(); }).then(function (r) {
-      quiet = !!(r && r.quiet);
-      if (quiet) window.HL_NO_TRACK = true;
-    }), CONFIG.AGE_TIMEOUT_MS).then(function () { window.HL_AGE_CHECK = null; });
+      if (r && r.quiet) hush();
+      if (r && r.child) { window.HL_CHILD = true; if (window.hlChild) window.hlChild(); }
+    }).catch(hush), CONFIG.AGE_TIMEOUT_MS, LATE).then(function (r) { if (r === LATE) hush(); window.HL_AGE_CHECK = null; });
     window.HL_AGE_CHECK = ageDone;   // src/track.js waits for it
   }
 
@@ -197,7 +201,7 @@
     await ageDone;
     if (quiet || !A || !privacy || !(await privacy.gatherConsent())) return false;
     if (!adReady) {
-      adReady = Promise.resolve().then(function () { return A.initialize({ maxAdContentRating: 'General' }); }).then(
+      adReady = Promise.resolve().then(function () { return A.initialize({ maxAdContentRating: 'General', tagForChildDirectedTreatment: true }); }).then(
         function () { return true; },
         function () { adReady = null; return false; }
       );
@@ -329,7 +333,7 @@
       try { return (await showAd('interstitial', current)).shown; } catch (e) { return false; }
     },
     showRewarded: async function () {
-      try { var r = await showAd('rewarded'); return r.shown && r.rewarded; } catch (e) { return false; }
+      try { return (await showAd('rewarded')).rewarded; } catch (e) { return false; }
     },
     prepareRewarded: async function () {
       try {

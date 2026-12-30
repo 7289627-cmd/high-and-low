@@ -47,13 +47,21 @@ const TAUNTS=['😂','😱','🤔','😈','🙏','🔥'],TAUNT_NAMES=['Laugh','S
 const REPK='hl-rep',BLKK=LSK('hl-block'),BLKCAP=500,MAILTO='support@liquidhorizongame.com',repKey=n=>String(n==null?'':n).trim().toLowerCase();
 const strList=k=>{const a=LS.get(k);return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]};
 let repList=strList(REPK),blkList=strList(BLKK).filter(okPid),repPids=new Set(blkList),repOrig={};
-const blocked=pid=>blkList.includes(pid);
+/* The law wants it plain when a player is no person: this mark stands wherever a player's name is listed, except on the wheel, where it does not fit. */
+const botTag=p=>p&&p.bot?`<span class="tag bt">${uiHTML("BOT")}</span>`:'';
+const blocked=pid=>blkList.includes(pid)||banList.includes(pid);
+/* Players we took out for breaking the rules: a short list of random player ids beside the website, read once when online play starts. Nobody meets them in Play, and no friends room gives them a seat. Without an answer the list is empty. */
+let banList=[],banAsked=false;
+function banLoad(){
+  if(banAsked||!window.HL_SITE||typeof fetch!=='function')return;banAsked=true;
+  fetch(window.HL_SITE+'banned.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{if(Array.isArray(a))banList=a.filter(okPid)}).catch(()=>{banAsked=false});
+}
 function repFix(p){
   if(!p||p.pid===PID)return;
   if(!repPids.has(p.pid)){const k=repKey(p.name);if(k==='bean'||!repList.includes(k))return;repPids.add(p.pid)}
   if(p.name!=='Bean'){repOrig[p.pid]=p.name;p.name='Bean'}
 }
-function repOthers(){return G&&mode==='online'?G.players.filter(p=>p.pid!==PID&&(!p.bot||p.hb)):[]}
+function repOthers(){return G&&mode==='online'?G.players.filter(p=>p.pid!==PID&&(!p.bot||p.ez)):[]}
 const REP_FLAG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 5h12l-3 4.5 3 4.5H6" fill="currentColor"/></svg>';
 function repBtnHTML(cls){return repOthers().length?`<button class="${cls||'btn round rep-btn'}" id="${cls?'flagBtn':'repBtn'}" aria-label="${uiHTML('Block or report')}">${REP_FLAG}</button>`:''}
 function setBlocked(p,on){
@@ -71,9 +79,9 @@ function reportHref(p){
   const body=`Player: ${repOrig[p.pid]||p.name}\r\nRoom: ${code}\r\nTime: ${new Date(Date.now()).toISOString().slice(0,16).replace('T',' ')} UTC\r\n\r\n${uiText('What happened?')}\r\n`;
   return `mailto:${MAILTO}?subject=${encodeURIComponent('High & Low player report')}&body=${encodeURIComponent(body)}`;
 }
-/* One tap sends the shown name to us with the play statistics. Where those are off, only the email is offered. */
+/* One tap sends the shown name and the random player id to us. The iPhone app offers only the email. */
 const reported=new Set();
-const canReport=()=>!!(window.HL_CONFIG&&window.HL_CONFIG.url)&&!window.HL_NO_TRACK;
+const canReport=()=>!!(window.HL_CONFIG&&window.HL_CONFIG.url)&&!window.HL_NO_REPORT;
 /* The sheet may open on top of the result, which comes back untouched (only the name on it changes). */
 function openPlayer(){
   const o=$('#ov'),under=o.hidden?null:[...o.childNodes],gid=G&&G.gid;
@@ -94,8 +102,8 @@ function openPlayer(){
     $$('[data-rp]').forEach(b=>b.onclick=()=>show(b.dataset.rp));
     if(!p)return;
     $('#rpBlock').onclick=()=>{const now=byPid(p.pid);if(!now){close();return}setBlocked(now,!off);sfx('pick');show(p.pid);announce(uiText(off?'Unblock':'Blocked'));render(true);schedule()/* a friends host frees the seat now */};
-    {const s=$('#rpSend');if(s)s.onclick=()=>{track('report',{k:isPub?1:2,hb:p.hb?1:0,n:G.players.length,nm:String(repOrig[p.pid]||p.name).slice(0,12)});reported.add(p.pid);sfx('pick');announce(uiText('Reported'));show(p.pid)}}
-    $('#rpMail').onclick=()=>{try{track('report',{k:isPub?1:2,hb:p.hb?1:0,n:G.players.length})}catch(e){}};
+    {const s=$('#rpSend');if(s)s.onclick=async()=>{s.disabled=true;sfx('pick');const ok=await trackReport({k:isPub?1:2,n:G.players.length,nm:String(repOrig[p.pid]||p.name).slice(0,12),p:p.pid});if(ok)reported.add(p.pid);if(!s.isConnected)return;/* only say it when it has arrived */
+      if(ok){announce(uiText('Reported'));show(p.pid)}else{s.disabled=false;s.textContent=uiText('Try again')}}}
   };
   show();
 }
@@ -158,7 +166,7 @@ function countWin(){
 function awardsHTML(){
   const st=G.st||{},rows=[];
   const best=(i,min)=>{let b=null,bv=null;for(const p of G.players){const a=st[p.pid];if(!a||a[i]==null)continue;const v=a[i];if(bv===null||(min?v<bv:v>bv)){b=p;bv=v}}return b?{p:b,v:bv}:null};
-  const add=(name,r,txt)=>{if(r)rows.push(`<div class="award"><span class="aw-bean">${charSVG(pv(r.p),'idle')}</span><span class="aw-txt"><b>${uiHTML(name)}</b><span data-nm="${esc(r.p.pid)}">${esc(r.p.name)}</span></span><span class="aw-stat">${txt}</span></div>`)};
+  const add=(name,r,txt)=>{if(r)rows.push(`<div class="award"><span class="aw-bean">${charSVG(pv(r.p),'idle')}</span><span class="aw-txt"><b>${uiHTML(name)}</b><span class="aw-who"><span data-nm="${esc(r.p.pid)}">${esc(r.p.name)}</span>${botTag(r.p)}</span></span><span class="aw-stat">${txt}</span></div>`)};
   let r=best(1);if(r&&r.v>0)add('Most deadly',r,uiHTML(HLI18n.pluralKey('{count} kill','{count} kills',r.v),{count:fmt(r.v)}));
   r=best(2);if(r&&r.v>0)add('Worst guesser',r,uiHTML(HLI18n.pluralKey('{count} miss','{count} misses',r.v),{count:fmt(r.v)}));
   r=best(3,true);if(r)add('Closest call',r,uiHTML('{count} left',{count:fmt(r.v)}));
@@ -306,7 +314,7 @@ function update(){
       let h=null;for(const v of peerMap.values())if(v.pres.role==='host'&&v.pres.game&&typeof v.pres.game==='object')h=v;
       if(h&&blocked(h.pres.pid)){
         const g=h.pres.game,inIt=!isPub&&Array.isArray(g.players)&&g.players.some(p=>p&&p.pid===PID);
-        if(g.phase==='lobby'||(!G&&!inIt)){if(isPub){h=null;if(qp&&qp.skip)qp.skip()/* leave at once, before that phone starts */}else{leaveGame().then(()=>{ui.homeErr='You blocked the host';render(true)});return}}
+        if(g.phase==='lobby'||(!G&&!inIt)){if(isPub){h=null;if(qp&&qp.skip)qp.skip()/* leave at once, before that phone starts */}else{leaveGame().then(()=>{ui.homeErr=blkList.includes(h.pres.pid)?'You blocked the host':'The host left';render(true)});return}}
       }
       const m=G&&byPid(PID),live=G&&G.pub&&G.phase==='play'&&m&&!replaced(),won=duelWon();
       const quit=h&&h.pres.gone&&live&&(m.a||won!==null); // the host left on purpose mid-duel: the stayer wins, as on the host's side. After a knockout that decides.
@@ -349,7 +357,9 @@ function update(){
           if(!ad){showWinner();return}
           // The ad comes before the result and its buttons, never on top of them. Without a loaded ad the result comes at once, and an ad that hangs does not hold it back.
           let seen=false;const result=()=>{if(!seen&&current()){seen=true;showWinner()}};
-          HLAds.finished(round,()=>!seen&&current()&&!document.hidden&&navigator.onLine!==false).then(result);later(result,window.HL_TEST_AD_WAIT||10000);
+          const rest=on=>{document.body.style.pointerEvents=on?'none':''};rest(true); // a finger still tapping faces must not land on the ad
+          setTimeout(()=>{rest(false);HLAds.finished(round,()=>!seen&&current()&&!document.hidden&&navigator.onLine!==false).then(result)},AD_REST);
+          later(result,AD_REST+(window.HL_TEST_AD_WAIT||10000));
         },900);
       }
     }
@@ -1019,17 +1029,17 @@ async function playAgain(){
 function waitRows(players){
   let list=players;
   if(!list){const l=myLook()||{};list=[{pid:PID,name:safeName(NAME||'You'),c:l.c!=null?l.c:0,k:l.k!=null?l.k:null}]}
-  const rows=list.map(p=>`<div class="prow2"><span class="lpic">${popHTML(p.pid)}${charSVG(pv(p),'idle','bob')}</span><span class="who"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}${p.bot&&!p.hb?`<span class="tag">${uiHTML("BOT")}</span>`:''}</span><span></span></div>`).join('');
+  const rows=list.map(p=>`<div class="prow2"><span class="lpic">${popHTML(p.pid)}${charSVG(pv(p),'idle','bob')}</span><span class="who"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}${botTag(p)}</span><span></span></div>`).join('');
   return `<div class="plist">${rows}</div>`;
 }
-const findingHTML=()=>`<p class="finding">${uiHTML("Finding a match")}<span class="dots"><i>.</i><i>.</i><i>.</i></span></p>`;
+const findingHTML=()=>`<p class="finding">${uiHTML("Finding a match")}<span class="dots"><i>.</i><i>.</i><i>.</i></span></p><p class="tip botnote">${uiHTML('If nobody is free, you play a bot. If someone leaves, a bot finishes their game.')}</p>`;
 function waitHTML(players){
   return `<main class="scroll waitv"><h1 class="logo small">High<span>&amp;</span>Low</h1><section class="panel">${waitRows(players)}</section>
 ${findingHTML()}
 <button class="btn" id="leaveBtn">${uiHTML("Leave")}</button></main>`;
 }
 async function quickPlay(){
-  quickStop();trackSearchStart();eloClosed=false;setInvite(null);
+  quickStop();trackSearchStart();banLoad();eloClosed=false;setInvite(null);
   pmSel=playMode().k; // from here on another tab can change the saved range, but not the one this duel counts at
   fillName();
   if(offline()){trackQ0=0;render(true);return}
@@ -1104,7 +1114,7 @@ async function startOnline(asHost,c,pub){
   if(!roomNS)return;
   /* A second tap or a reconnect race must not open a second channel: the first one would keep sending its stale presence forever. */
   if(mode==='online'&&view==='game'&&code===c&&isHost===asHost&&isPub===!!pub)return;
-  const session=leaveSeq;eloClosed=false;if(asHost||pub||c!==invite)setInvite(null);
+  const session=leaveSeq;banLoad();eloClosed=false;if(asHost||pub||c!==invite)setInvite(null);
   mode='online';isHost=asHost;code=c;view='game';connected=false;lineUpAt=lineBackAt=discSince=0;tnSeen={};isPub=!!pub;
   myPres={pid:PID,name:safeName(NAME||'Player',!pub),code,role:asHost?'host':'player',el:myElo(),dv:1/* knows duelWatch */};{const l=myLook();if(l)myPres.look=l}
   if(asHost){const saved=pub?null:LS.get('hl-host-'+code);if(saved&&saved.G&&Date.now()-saved.at<3*3600e3){G=saved.G;botSecrets=saved.botSecrets||{};if(!G.timer&&saved.turnAt>0){ui.timerSeq=saved.turn;ui.timerStart=saved.turnAt}for(const p of G.players)lastSeen[p.pid]=Date.now()/* a friend who left before the reload is still replaced after 90 s */}else G=newLobby();myPres.game=JSON.parse(JSON.stringify(G))}
@@ -1356,7 +1366,7 @@ function homeHTML(){
 <section class="hero"><button class="info-btn" id="infoBtn" aria-label="${uiHTML("About")}">i</button>${muteHTML()}<h1 class="logo big">High<span>&amp;</span>Low</h1><div class="skygap"></div>${stPillRow(eloPill())}${pwHomePill()}</section>
 ${offline()?offlineHTML():''}<section class="panel" ${offline()?'hidden':''}>
  ${eloClosed?`<p class="tip">${uiHTML(eloClosed==='void'?'The duel ended without a result. Your rating stays the same.':'Your last duel was closed before it ended, so it counts as a loss.')}</p>`:''}
- <div class="field me-row"><button class="me-btn" id="meBtn" aria-label="${uiHTML("Change look")}">${meBean()}</button><input dir="auto" id="nameIn" maxlength="12" autocomplete="nickname" aria-label="${uiHTML("Your name")}" value="${esc(NAME)}" placeholder="${uiHTML("Your name")}"></div>
+ <div class="field me-row"><button class="me-btn" id="meBtn" aria-label="${uiHTML("Change look")}">${meBean()}</button><input dir="auto" id="nameIn"${window.HL_CHILD?' readonly':''} maxlength="12" autocomplete="nickname" aria-label="${uiHTML("Your name")}" value="${esc(NAME)}" placeholder="${uiHTML("Your name")}"></div>
  ${ui.invited?joinRow:''}
  ${modesHTML()}
  <button id="playBtn" class="btn primary big full">${uiHTML("Play")}</button>
@@ -1475,7 +1485,7 @@ function guessViewHTML(){
   const t=curTarget(),tv=mv(t),xs=myXs(tv),btns=[];
   for(let n=tv.lo;n<=tv.hi;n++){const x=xs.includes(n);btns.push(`<button class="g" ${x?'disabled':`data-n="${n}"`}>${fmt(n)}</button>`)}
   return `<main class="guessv"><div class="ask-top">${timerPill()}${pwBtnHTML()}</div>
-<div class="ped"><div class="ped-bean jit">${popHTML(t.pid)}${charSVG(pv(t),'scared')}</div><div class="ped-base"><b>${esc(t.name)}</b></div></div>
+<div class="ped"><div class="ped-bean jit">${popHTML(t.pid)}${charSVG(pv(t),'scared')}</div><div class="ped-base"><b>${esc(t.name)}</b>${botTag(t)}</div></div>
 <p class="ped-q">${uiHTML("Which one is it?")}</p>
 <div class="guess-grid big n${btns.length} ${fmt(tv.hi).length>=7?'c2':fmt(tv.hi).length>=5?'c3':''}">${btns.join('')}</div></main>`;
 }
@@ -1587,7 +1597,7 @@ function askRowHTML(f,fv){
 /* Group games, one opponent at a time: a big banner of who this question goes to. */
 function whoHTML(t,tv){
   const k=G.gid+':'+G.seq,fresh=ui.whoK!==k;ui.whoK=k;
-  return `<div class="who ${fresh?'pop':''}" style="--c:${esc(pv(t).color||'#fff')}"><span class="who-b">${charSVG(pv(t),'scared','bob')}</span><span class="who-t"><b>${esc(t.name)}</b><em>${rangeHTML(tv.lo,tv.hi)}</em></span></div>`;
+  return `<div class="who ${fresh?'pop':''}" style="--c:${esc(pv(t).color||'#fff')}"><span class="who-b">${charSVG(pv(t),'scared','bob')}</span><span class="who-t"><b>${esc(t.name)}</b><em>${rangeHTML(tv.lo,tv.hi)}</em></span>${botTag(t)}</div>`;
 }
 const ICO_PAD=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="currentColor">${[4,12,20].map(y=>[4,12,20].map(x=>`<rect x="${x-2.6}" y="${y-2.6}" width="5.2" height="5.2" rx="1.4"/>`).join('')).join('')}</g></svg>`;
 const ICO_SLD=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="9" y="5" width="6" height="14" rx="2.5" fill="#fff" stroke="currentColor" stroke-width="2.5"/></svg>`;
@@ -1688,7 +1698,7 @@ function padPress(k){
   ui[field]=v;ui.err='';render(true);
 }
 function lobbyHTML(){
-  const rows=G.players.map(p=>`<div class="prow2"><span class="lpic">${popHTML(p.pid)}${charSVG(pv(p),'idle','bob')}</span><span class="who"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}${p.bot&&!p.hb?`<span class="tag">${uiHTML("BOT")}</span>`:''}${p.pid===G.players[0].pid&&!p.bot&&mode==='online'?`<span class="tag">${uiHTML("HOST")}</span>`:''}</span>
+  const rows=G.players.map(p=>`<div class="prow2"><span class="lpic">${popHTML(p.pid)}${charSVG(pv(p),'idle','bob')}</span><span class="who"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}${botTag(p)}${p.pid===G.players[0].pid&&!p.bot&&mode==='online'?`<span class="tag">${uiHTML("HOST")}</span>`:''}</span>
 ${isHost&&p.bot?`<button class="x" data-rmbot="${esc(p.pid)}" aria-label="${uiHTML('Remove {name}',{name:p.name})}">×</button>`:(p.pid===PID?`<button class="btn sm" id="lookBtn" aria-expanded="${!!ui.picker}">${uiHTML("Change look")}</button>`:'<span></span>')}</div>`).join('');
   const full=!byPid(PID)&&G.players.length>=6;
   return `<main class="scroll">
@@ -1731,7 +1741,7 @@ function setLook(patch){
 /* Right of (or under) the number: who is in and who is ready. While the match is still being found: who is here so far. */
 function pickSideHTML(){
   if(preOn()){const ps=G&&byPid(PID)?G.players:null;return waitRows(ps)+(ps&&ps.length>1?'':findingHTML())}
-  const list=G.players.map(p=>{const r=(p.bot&&!(G.bw&&G.bw[p.pid]))||(getPres(p.pid)||{}).ready===G.gid;return `<div class="prow2"><span>${charSVG(pv(p),r?'idle':'scared')}</span><span class="who"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}</span><span class="${r?'state-ok':'state-wait'}">${uiHTML(r?'Ready':'Picking…')}</span></div>`}).join('');
+  const list=G.players.map(p=>{const r=(p.bot&&!(G.bw&&G.bw[p.pid]))||(getPres(p.pid)||{}).ready===G.gid;return `<div class="prow2"><span>${charSVG(pv(p),r?'idle':'scared')}</span><span class="who"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}${botTag(p)}</span><span class="${r?'state-ok':'state-wait'}">${uiHTML(r?'Ready':'Picking…')}</span></div>`}).join('');
   return `<h2>${uiHTML("Who's ready")}</h2><div class="ready-list">${list}</div>`+(picking()?'':`
 <p class="hint" id="waitFor">${esc(waitText())}</p>${waitLong()?`<p class="tip">${uiHTML(leaveText())}</p>`:''}`);
 }
@@ -1796,7 +1806,7 @@ function huntHTML(p){
   return `<span class="hunt ${tone} ${m>=1e3?'long':''}" role="img" aria-label="${fresh?uiHTML('Nobody is close yet'):uiHTML('{name} has you down to {count}',{name:h.name,count:fmt(m)})}">${fresh?'':`<span class="hunt-b">${charSVG(pv(h),tone==='hot'?'happy':'idle')}</span>`}<span class="hunt-track"><i style="width:${Math.max(8,Math.round(frac*100))}%"></i><em>${uiHTML('{count} left',{count:fmt(m)})}</em></span></span>`;
 }
 function cardHTML(p,i){
-  if(!p.a)return `<div class="card dead"><span class="pic">${popHTML(p.pid)}${TOMB}</span><span class="info"><span class="nm"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}</span>${pwBits(p)}<span class="rip">${typeof DEATH_ICON!=='undefined'&&p.d?`<span class="dicon">${DEATH_ICON[ko(p.d)]}</span>`:''}${uiHTML(p.d?SHORT[ko(p.d)]:'Out')}</span></span></div>`;
+  if(!p.a)return `<div class="card dead"><span class="pic">${popHTML(p.pid)}${TOMB}</span><span class="info"><span class="nm"><b>${esc(p.name)}</b>${p.pid===PID?`<span class="tag up">${uiHTML("YOU")}</span>`:''}${botTag(p)}</span>${pwBits(p)}<span class="rip">${typeof DEATH_ICON!=='undefined'&&p.d?`<span class="dicon">${DEATH_ICON[ko(p.d)]}</span>`:''}${uiHTML(p.d?SHORT[ko(p.d)]:'Out')}</span></span></div>`;
   const cur=G.players[G.turn];
   const sent=myPres.act&&myPres.act.gid===G.gid&&myPres.act.seq===G.seq;
   const pick=false;
@@ -1807,11 +1817,11 @@ function cardHTML(p,i){
   const bb=bubOf(p.pid),bub=bb?`<span class="bubble ${bb.up?'up':'down'}${bb.ic&&pwIcon(bb.ic)?' pw-bub':''}" style="--n:${[...uiText(bb.text)].reduce((n,c)=>n+(c>'\u1100'?2:1),0)}"${bb.ic&&pwIcon(bb.ic)?` role="img" aria-label="${uiHTML(bb.text)}">${pwIcon(bb.ic,'pw-i28')}`:`>${uiHTML(bb.text)}`}</span>`:'';
   const turnTag='',think=!mine&&!bb&&duelOn()&&i===G.turn&&G.stage==='await'&&!G.q;
   const inner=`<span class="pic ${think?'think':''}">${bub}${think?'<span class="bubble hmm" aria-hidden="true"><i></i><i></i><i></i></span>':''}${popHTML(p.pid)}${charSVG(pv(p),!mine&&G.q&&G.q.a===p.pid&&duelOn()?'talk':isT||z||dg>=2?'scared':'idle','bob')}</span>
-<span class="info"><span class="nm"><b>${esc(p.name)}</b>${G.pub&&Number.isInteger(p.el)?`<span class="elo">${p.el}</span>`:''}${mine?`<span class="tag">${uiHTML("YOU")}</span>`:''}${p.bot&&!p.hb?`<span class="tag">${uiHTML("BOT")}</span>`:''}${turnTag}</span>${pwBits(p)}
+<span class="info"><span class="nm"><b>${esc(p.name)}</b>${G.pub&&Number.isInteger(p.el)?`<span class="elo">${p.el}</span>`:''}${mine?`<span class="tag">${uiHTML("YOU")}</span>`:''}${botTag(p)}${turnTag}</span>${pwBits(p)}
 ${mine?(G.players.length===2?mineBarHTML(p):huntHTML(p)):`${hpHTML(p.pid,v,z)}${z?`<span class="zone">${uiHTML('{count} LEFT',{count:fmt(leftX(v))})}</span>`:''}`}
 ${mine&&mySecret?`<span class="left">${uiHTML("Yours:")} <b>${ui.show?fmt(mySecret.n):'••••'}</b> <button class="link reveal" id="showBtn">${uiHTML(ui.show?'Hide':'Show')}</button></span>`:''}</span>`;
   if(mine)return `<div class="card mine ${i===G.turn?'is-turn':''} ${isT?'is-target':''} ${dg>=3?'dg3':''}">${inner}</div>`;
-  return `<button class="card ${i===G.turn&&G.phase==='play'?'is-turn':''} ${isT?'is-target':''} ${pick?'pick':''}" data-pid="${esc(p.pid)}" ${pick?'':'tabindex="-1"'} aria-label="${uiHTML('{name}, between {min} and {max}',{name:p.name,min:fmt(v.lo),max:fmt(v.hi)})}">${inner}</button>`;
+  return `<button class="card ${i===G.turn&&G.phase==='play'?'is-turn':''} ${isT?'is-target':''} ${pick?'pick':''}" data-pid="${esc(p.pid)}" ${pick?'':'tabindex="-1"'} aria-label="${uiHTML('{name}, between {min} and {max}',{name:p.name+(p.bot?' ('+uiText('BOT')+')':''),min:fmt(v.lo),max:fmt(v.hi)})}">${inner}</button>`;
 }
 function trayHTML(){return trayInner()+(byPid(PID)?tauntBar():'')}
 function trayInner(){
@@ -1842,7 +1852,7 @@ function showAbout(){
   const selected=HLI18n.preference();
   const option=(code,label)=>`<option value="${esc(code)}" lang="${code==='auto'?HLI18n.locale():esc(code)}"${code===selected?' selected':''}>${esc(label)}</option>`;
   const language=languages.length>1?`<label class="language-field" for="languageChoice"><span>${uiHTML('Language')}</span><select id="languageChoice">${option('auto',uiText('Automatic'))}${languages.map(x=>option(x.code,x.label)).join('')}</select></label>`:'';
-  openOv(`<div class="sheet center"><h2>High &amp; Low</h2><p>${uiHTML('Open seats in Play are filled by bots.')}</p><p>${uiHTML('Sounds: Kenney, rubberduck and others (CC0). Piano: FluidR3 GM (CC BY 3.0).')}</p>${language}<p class="legal"><a href="privacy.html">${uiHTML('Privacy')}</a><a href="terms.html">${uiHTML('Terms')}</a><a href="support.html">${uiHTML('Support')}</a></p><div class="btn-row">${blkList.length||repList.length?`<button class="btn" id="unblockAll">${uiHTML('Unblock everyone')}</button>`:''}<button class="btn" id="ovClose">${uiHTML('Close')}</button></div></div>`);
+  openOv(`<div class="sheet center"><h2>High &amp; Low</h2><p>${uiHTML('If nobody is free, you play a bot. If someone leaves, a bot finishes their game.')}</p><p>${uiHTML('Sounds: Kenney, rubberduck, Ben Burnes and others (CC0).')}</p>${language}<p class="legal"><a href="privacy.html">${uiHTML('Privacy')}</a><a href="terms.html">${uiHTML('Terms')}</a><a href="support.html">${uiHTML('Support')}</a></p><div class="btn-row">${blkList.length||repList.length?`<button class="btn" id="unblockAll">${uiHTML('Unblock everyone')}</button>`:''}<button class="btn" id="ovClose">${uiHTML('Close')}</button></div></div>`);
   $('#ovClose').onclick=closeOv;
   on('unblockAll',()=>{blkList=[];repList=[];repPids.clear();repOrig={};LS.set(BLKK,[]);LS.set(REPK,[]);sfx('pick');showAbout()});
   const choice=$('#languageChoice');
@@ -1855,6 +1865,8 @@ function showAbout(){
 }
 /* A new player who hosts or opens an invite link gets a random name, so one tap is enough. It is only saved once they enter a room. */
 function fillName(){if(!NAME)NAME=FILL_NAMES[rnd(0,FILL_NAMES.length-1)]}
+/* Called by the app when the store says that this player is under 13: a ready-made name instead of one they typed, so nothing personal can go out in it. */
+function hlChild(){if(!FILL_NAMES.includes(NAME)){NAME='';fillName();LS.set(LSK('hl-name'),NAME)}if(mode==='online'&&myPres.name)setP({name:NAME})/* also in the room they are in */;if(view==='home')render(true)}
 function bindHead(){
   on('muteBtn',()=>{SFX.setMuted(!SFX.muted);if(!SFX.muted)sfx('pick');render(true)});
   if(view!=='home'){on('leaveBtn',requestLeave);on('flagBtn',openPlayer)}
@@ -2031,11 +2043,12 @@ if(!window.HLNative&&!window.HL_FRAMED&&window.history&&history.pushState){ // i
 document.addEventListener('gesturestart',e=>{e.preventDefault()});
 /* e04: iOS leaves the page scrolled up after the keyboard closes. Put it back once no field has focus. */
 if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='INPUT')setTimeout(()=>{try{const a=document.activeElement;if(!a||a.tagName!=='INPUT')scrollTo(0,0)}catch(x){}},150)});
+if(window.HL_CHILD)hlChild(); // the store answered before this file was read
 render(true);
 (async()=>{
   await initRooms();
   pendBoot();
-track('open',{inv:DEEP?1:0,wide:innerWidth>=820?1:0,app:window.HLNative?1:0});
+track('open',{d:trackDay(),inv:DEEP?1:0,wide:innerWidth>=820?1:0,app:window.HLNative?1:0});
   if(DEEP){
     const s=LS.get(LSK('hl-session')),old=s&&s.code===DEEP&&Date.now()-s.at>=3*3600e3; // a tab left open since yesterday: offer the room, do not walk in
     if(roomState==='ok'&&NAME&&!old)startOnline(false,DEEP);

@@ -4,17 +4,41 @@ Tags: [VERIFIED] read on the official page 2026-11-14. [UNVERIFIED] from memory 
 
 Both forms must match what the code really does, and Google does not check them but can enforce on misstatement ([VERIFIED] https://support.google.com/googleplay/android-developer/answer/10787469). Apple says you must also include third-party code such as ad SDKs ([VERIFIED] https://developer.apple.com/support/app-privacy-on-the-app-store).
 
+## 0. Version 1.0.12 (rules check of December 29, 2026): what to enter now
+
+This part wins over everything below it.
+
+What changed in the app: every ad request carries the child-directed tag and the G rating, so the advertising ID is not sent; the statistics number (`sid`) is new at each start and is not kept on the phone (it is in each row of the table); a report has a number of its own; the website sends no statistics; a report carries the shown name and the random player ID of the reported player; the game reads `banned.json` from the website; people who are not known to be adults get no ads and no statistics where a law makes Google Play share ages, and nobody gets them on a phone where Google Play cannot say.
+
+Google Play, Data safety, compared with the form that was live on December 29:
+
+| Data type | Collected | Shared | Purposes | Why |
+|---|---|---|---|---|
+| Name | Yes, optional | No | App functionality; **add: Fraud prevention, security and compliance** | the nickname; also stored in a report |
+| User IDs | Yes | No | App functionality; Fraud prevention, security and compliance. **Take Analytics out** | the random player ID in rooms and in reports. Statistics no longer have a lasting ID |
+| App interactions | Yes | Yes (ad kit) | Analytics; Advertising or marketing; Fraud prevention | statistics; ad kit |
+| Other user-generated content | Yes | No | App functionality | moves and quick reactions |
+| Other actions | Yes | No | Analytics | game results, rounded rating |
+| Approximate location | Yes | Yes | Advertising or marketing; Analytics; Fraud prevention | ad kit, from the IP address |
+| Device or other IDs | Yes | Yes | Advertising or marketing; Analytics; Fraud prevention | ad kit: app set ID. The child tag stops the advertising ID |
+| Diagnostics | Yes | Yes | Advertising or marketing; Analytics; Fraud prevention | ad kit |
+| **Crash logs: add** | Yes | Yes | Advertising or marketing; Analytics; Fraud prevention | the ad kit's page lists crash logs |
+
+Encrypted: yes. Deletion on request: yes, by mail with the player ID that the privacy page shows. Reports and statistics are deleted after 180 days: `supabase/cleanup.sql` must be running, or somebody deletes by hand.
+
+Advertising ID question in Play Console: still **Yes** (the ad kit's permission is in the app), for advertising and fraud prevention.
+
 ## 1. What the code actually sends (ground truth)
 
 Read from `src/track.js`, `src/net-supabase.js`, `src/main.js`, `src/rating.js`, `src/powers.js`, `src/ads.js`, `supabase/events.sql`.
 
-A. Play statistics, **Android app and website only**. iPhone builds switch them off (`DISABLE_GAMEPLAY_TELEMETRY` in `app/scripts/ads-build-config.py`). `POST {supabase}/rest/v1/events`, one row per event:
-- Fields: `ev` (event name), `sid` (random 12 character id made on first run and kept in local storage as `hl-sid`), `props` (small JSON, includes `v:1`).
+A. Play statistics, **Android app only** since 1.0.12 (the website stopped, iPhone builds switch them off (`DISABLE_GAMEPLAY_TELEMETRY` in `app/scripts/ads-build-config.py`). `POST {supabase}/rest/v1/events`, one row per event:
+- Fields: `ev` (event name), `sid` (random 12 character number, new at every start, never stored; until 1.0.11 it was kept as `hl-sid`), `props` (small JSON, includes `v:2`).
 - Events and props sent by the client:
 
 | ev | props |
 |---|---|
-| open | inv (opened via invite link 0/1), wide (screen width 820 or more), app (native wrapper present) |
+| open | d (whole days since this phone first played, 0 to 60), inv (opened via invite link 0/1), wide (screen width 820 or more), app (native wrapper present) |
 | play_tap | max (range chosen) |
 | host, join, practice, again | none |
 | game_start | kind (play / friends / practice), max, n (players), bots (count) |
@@ -23,15 +47,15 @@ A. Play statistics, **Android app and website only**. iPhone builds switch them 
 | power | k (power type) |
 | rated | won, elo (rating after the game) |
 | ad | t: inter or reward, s: show, close or fail |
-| report | k (open or friends game), hb (computer player), n (players), nm (shown name) |
+| report | k (open or friends game), n (players), nm (shown name), p (random player ID of the reported player). Sent from the website too, because it is for safety |
 
 - No nickname, no room code, no free text, no location, no contacts (matches `src/track.js` header and `site/privacy.html`).
 - The server also sees the connection IP address and request headers (normal for any server). Whether Supabase stores IPs for the REST API is [UNVERIFIED]; check the project's log settings.
 - `events.sql` allows only inserts for the anon role. The owner reads rows in the Supabase dashboard.
-- Retention: no delete job exists in `supabase/events.sql`. Rows stay until somebody deletes them; `events_v2.sql` has a ready line for old rows at the end. The privacy page shows a player their `sid` and opens a mail with it, so a request can be carried out: `delete from public.events where sid = '...'`.
+- Retention: the privacy page promises 180 days. `supabase/cleanup.sql` does it every night once it has been run in Supabase. For a request by mail: reports with `delete from public.events where ev = 'report' and props->>'p' = '...'`, statistics from versions before 1.0.12 with `delete from public.events where sid = '...'`.
 
 B. Realtime rooms (Supabase Realtime broadcast and presence, `src/net-supabase.js`, `src/main.js`):
-- Sent to the other players in a room, via Supabase: nickname (max 12 chars), color and hat, a random player id (`PID`, `p` plus 8 characters, kept in local storage `hl-pid`), rating (`el`), coin count (`co`, only in friends rooms), moves, taunt emoji index, ready state.
+- Sent to the other players in a room, via Supabase: nickname (max 12 chars), color and hat, a random player id (`PID`, `p` plus 8 characters, kept in local storage `hl-pid`), rating (`el`), coin count (`co`), moves, taunt emoji index, ready state.
 - Secret numbers stay on the device until revealed (`WORKER_GUIDE.md`, `answerIfAsked`).
 - Rooms are not stored after they end (`site/privacy.html`). Presence state exists on the server only while connected [GUESS, standard Supabase Realtime behaviour].
 - Public Play uses the shared channel `hl-queue-v1`, so strangers see each other's nickname and rating.
@@ -45,8 +69,8 @@ E. Purchases: none. The game sells nothing.
 F. Not used by the client at launch: Supabase auth and the `profiles`, `claimed_wins` tables in `supabase/schema.sql`. No account exists.
 
 G. Android release of December 29, 2026: ads are on (full screen, at most every second rated duel, and an ad the player chooses to watch to wear a locked hat for the day). Use 4a, and Yes in 4c. Two more things leave the phone in that build:
-- Report on another player writes one row to `events` (`report`): the shown name of that player (12 letters at most), open or friends game, number of players, whether it was a computer player, and the `sid` of the reporter. `privacy.html` says so.
-- Where a law makes Google Play share an age range, the app asks for it (`native/android/AgeSignalsPlugin.java`). The answer stays on the device. Under 13, or not settled: no ads and no play statistics.
+- Report on another player writes one row to `events` (`report`): the shown name of that player (12 letters at most), open or friends game, number of players, and since 1.0.12 the random player ID of the reported player. `privacy.html` says so.
+- Where a law makes Google Play share an age range, the app asks for it (`native/android/AgeSignalsPlugin.java`). The answer stays on the device. Not known to be 18 or older, an error, or not answered in time: no ads and no play statistics. Under 13: a ready-made name as well.
 
 The next iPhone build: ads are not settled yet. Without ads use 3b. The ad kit is still inside such a build, but the app never starts it.
 

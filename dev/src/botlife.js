@@ -1,7 +1,7 @@
 /* ---------- Fill-in players: names, looks and a bit of life (host side) ---------- */
 const NM_FIRST=['mia','leo','zoe','kai','ava','max','ivy','sam','noah','eli','luna','theo','ruby','finn','maya','jude','nova','otis','remy','cleo','jake','emma','liam','aria','josh','nina','owen','lily','ryan','tess','cole','jade','marco','sofia','diego','priya','omar','hana','luca','nora','ben','kate','dan','amy','tom','lexi','zane','bri','gus','meg','ty','jess','alex','chris','sara','matt','ella','nick','anna','drew','carlos','yuki','andre','lena','isaac','rosa','malik','tori','kev','dani'];
 const NM_WORD=['frog','toast','noodle','pickle','goose','potato','waffle','ghost','panda','taco','pixel','sock','moth','gremlin','bagel','otter','cactus','muffin','yeti','pigeon','beans','pretzel','llama','turnip','raccoon'];
-const NM_PRE=['sleepy','big','lil','sad','salty','angry','tiny','lucky','silly','sneaky','hungry','chill','mr','its','not','real','the','just','ok','king'];
+const NM_PRE=['sleepy','big','lil','sad','salty','angry','tiny','lucky','silly','sneaky','hungry','chill','mr','its','the','just','ok','king'];
 function nmCap(s){return s[0].toUpperCase()+s.slice(1)}
 function nmMake(){
   const f=NM_FIRST[rnd(0,NM_FIRST.length-1)],w=NM_WORD[rnd(0,NM_WORD.length-1)],p=NM_PRE[rnd(0,NM_PRE.length-1)];

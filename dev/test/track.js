@@ -19,13 +19,14 @@ const I=(lo,hi)=>v=>Number.isInteger(v)&&v>=lo&&v<=hi, C=(...a)=>v=>a.includes(v
 const COMMON={v:I(1,99),b:v=>typeof v==='string'&&/^[0-9a-z.]{1,12}$/.test(v)};
 const MODE=C('s','m','l'),KIND=C('play','practice','friends'),COUNTS={n:I(1,12),bots:I(0,12)};
 const SPEC={
-  open:{inv:B,wide:B,app:B},play_tap:{m:MODE},host:{},join:{},practice:{},
+  open:{d:I(0,60),inv:B,wide:B,app:B},play_tap:{m:MODE},host:{},join:{},practice:{},
   game_start:{kind:KIND,m:MODE,w:I(0,999),...COUNTS},
   game_end:{kind:KIND,m:MODE,secs:I(0,99999),t:I(0,999),won:B,...COUNTS},
   leave:{kind:KIND,m:MODE,secs:I(0,99999),t:I(0,999)},qleave:{m:MODE,w:I(0,999)},
   power:{k:C('snap','peek','double','shield','freeze')},again:{m:MODE},
   ad:{t:C('inter','reward'),s:C('show','close','fail')},noads:{},noads_tap:{},
-  rated:{won:B,elo:v=>Number.isInteger(v)&&v%100===0&&v>=100&&v<=3000,m:MODE},share:null
+  rated:{won:B,elo:v=>Number.isInteger(v)&&v%100===0&&v>=100&&v<=3000,m:MODE},share:null,
+  report:{k:C(1,2),n:I(1,12),nm:v=>typeof v==='string'&&v.length<=12,p:v=>/^[\w-]{1,40}$/.test(v)}
 };
 const sent=[];
 function stubFetch(w){w.fetch=(url,o)=>{
@@ -123,7 +124,13 @@ async function playOut(){
   ok(sent.every(s=>s.props.b===w.eval('HL_VER')),'build code on every event');
   ok(w.errs.length===0,'page errors '+w.errs.join('|'));
   // ---- #player= tabs send nothing
-  const n=sent.length;w.location.hash='#player=1';w.eval('track("open",{})');ok(sent.length===n,'#player= skips tracking');
+  const n=sent.length;w.location.hash='#player=1';w.eval('track("open",{})');ok(sent.length===n,'#player= skips tracking');w.location.hash='';
+  // ---- nothing that follows a person is kept, only the day of the first game
+  ok(w.localStorage.getItem('hl-sid')===null,'the random id is not stored');
+  w.localStorage.setItem('hl-first',String(Math.floor(Date.now()/864e5)-3));ok(w.eval('trackDay()')===3,'days since the first game');
+  // ---- the website: no statistics, but a report still goes out
+  w.eval('window.HLNative=undefined');w.eval('track("open",{})');ok(sent.length===n,'the website sends no statistics');
+  w.eval('trackReport({k:1,n:2,nm:"Rude",p:"pabc"})');ok(sent.length===n+1&&sent[n].ev==='report'&&Object.entries(sent[n].props).every(([k,v])=>(SPEC.report[k]||COMMON[k])(v)),'a report goes out from the website too');
   console.log('events seen: '+[...new Set(sent.map(s=>s.ev))].join(','));
   console.log('PASS track ('+checks+' checks)');process.exit(0);
 })();

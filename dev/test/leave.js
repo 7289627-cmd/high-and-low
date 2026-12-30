@@ -55,10 +55,10 @@ const names=()=>A.eval('G.players.map(p=>p.name).join(",")');
   await tapLeave(C);await wait(2500);
   const mia=JSON.parse(A.eval('JSON.stringify(G.players.find(p=>p.name==="Mia"))'));
   if(mia.bot!==1||mia.a!==1)fail('leaver not taken over by a bot '+JSON.stringify(mia));
-  if(mia.hb!==1||mia.ez!==1)fail('leaver bot not hidden/easy '+JSON.stringify(mia));
+  if(mia.hb!==1||mia.ez!==1)fail('leaver bot not a stand-in/easy '+JSON.stringify(mia));
   {const r=JSON.parse(A.eval('JSON.stringify((()=>{const s=botSecrets['+JSON.stringify(mia.pid)+'];let lo=1,hi=G.max,x=[];for(const o of G.players)if(o.pid!=='+JSON.stringify(mia.pid)+'){const k=kn(o.pid,'+JSON.stringify(mia.pid)+');lo=Math.max(lo,k.lo);hi=Math.min(hi,k.hi);x=x.concat(k.x)}return{s,lo,hi,x}})())'));
     if(!Number.isInteger(r.s)||r.s<r.lo||r.s>r.hi||r.x.includes(r.s))fail('bot secret outside others ranges '+JSON.stringify(r))}
-  if(/BOT/.test(A.$('#app').textContent))fail('hidden bot shows a BOT tag');
+  if(!/BOT/.test(A.eval('cardHTML(byPid('+JSON.stringify(mia.pid)+'),G.players.findIndex(p=>p.name==="Mia"))')))fail('the bot in the seat of a player who left is not marked BOT');
   if(C.$('[data-pickdir]')||C.$('.g[data-n]'))fail('leaver phone can still act');
   console.error('midgame leave ok',A.eval('JSON.stringify([G.stage,G.turn,G.sub,G.q,G.players.map(p=>p.a)])'));
   let over=false;

@@ -101,10 +101,16 @@ How to avoid a children-directed classification (all of these are within the own
 4. Keep the privacy policy and terms line "not directed at children under 13". Consider adding "You must be 13 or older" in the terms [DECISION; do not add text to the game UI, owner rule].
 5. Do not add an age gate in the game unless you go mixed audience. A free-entry birthday field is the Google example of a neutral age screen, a prefilled one is not ([VERIFIED]). Using one would also add data collection.
 6. Store art: keep the stylised outline look (it is an adult friendly cartoon style) but avoid baby colors, a mascot hugging, balloons or school themes in screenshots.
-7. Ads: AdMob setting "tag for child directed treatment" and "tag for under age of consent" should be left off for an adult target. Block ad categories that are inappropriate for teens in AdMob (Apple 2.5.18 says ads must be appropriate for the app's age rating, [VERIFIED]).
+7. Ads (changed December 29, 2026): Google says that people in a 13+ audience can still count as children in some countries, and then only suitable ads from approved ad kits may be shown, or the app needs an age question. So 1.0.12 sends the child-directed tag and the G rating with **every** ad request ([Google](https://support.google.com/googleplay/android-developer/answer/9283445), [AdMob](https://developers.google.com/admob/android/targeting)). It earns less per ad and needs no age question. Block ad categories that are inappropriate for teens in AdMob (Apple 2.5.18 says ads must be appropriate for the app's age rating, [VERIFIED]).
 8. Monitor: the Play review of the target audience can take 7 days or longer, and Google "reviews the disclosed audience for accuracy" ([VERIFIED]). If Google flags it, they can ask you to switch to a Families setup. Expect that message and keep an answer ready: "13+ target, cartoon style is an art choice, cartoon violence is in the content rating".
 
 Residual risk: a 13+ target with cartoon beans may still draw younger players. That is the same position as many 13+ casual games. The risk of getting flagged is real but low if the points above are followed [GUESS].
+
+## 4b. State laws about ages (read December 29, 2026)
+
+- California AB 1043, from January 1, 2027: an app must ask the store for the player's age range. Texas SB 2420: use the store's answer, only for this, and delete it. Utah from May 6, 2027, Louisiana from July 1, 2027.
+- What the Android app does: it asks Google Play at every start. Not known to be 18 or older in such a place: no ads and no statistics. Under 13: also a ready-made name. Nothing is stored.
+- The rating form still has to be redone once: it says that things can be bought, which is not true. The form asks for the rating body's terms, so the owner has to say yes first.
 
 ## 5. Summary of proposed results
 

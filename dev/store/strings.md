@@ -34,8 +34,8 @@ Style rules applied: sentence case on buttons and headings; no trailing full sto
 
 ## About sheet (i)
 | High & Low | h2 | main.js:1435 | keep |
-| Open seats in Play are filled by bots. | sheet | main.js:1435 | keep, the one disclosure; the only visible use of the word bots outside private rooms |
-| Sounds: Kenney, rubberduck and others (CC0). Piano: FluidR3 GM (CC BY 3.0). | sheet | main.js:1435 | keep, CC BY attribution is a licence duty |
+| If nobody is free, you play a bot. If someone leaves, a bot finishes their game. | sheet | main.js:1435 | keep, with the BOT mark on every computer player |
+| Sounds: Kenney, rubberduck, Ben Burnes and others (CC0). | sheet | main.js:1435 | keep, a thank-you, CC0 needs none; the full list is in `vendor/licenses.txt` |
 | Privacy / Terms / Support | sheet links | main.js:1435 | keep |
 | Other players can see your name, so first please agree to the Terms and Privacy Policy. / I agree | first start, store builds only | app/native/terms.js | keep, Google asks for this step. All eleven languages are in that file |
 | Close | sheet | main.js:1435 | propose cut, Escape and back already close it (button id is used by tests) |
@@ -50,7 +50,7 @@ Style rules applied: sentence case on buttons and headings; no trailing full sto
 | Join a room -> Join | lobby | main.js:1304 | short, same name as home |
 | Friend's room code (aria) | lobby | main.js:1304 | keep |
 | Players  N of 6 | lobby heading | main.js:1305 | propose cut the word Players, keep "N of 6" |
-| YOU / BOT / HOST tags | lobby, cards | main.js:804,1300,1386 | keep YOU and HOST; BOT only on visible practice/friends bots (see owner list) |
+| YOU / BOT / HOST tags | lobby, cards | main.js:804,1300,1386 | keep. BOT stands on every computer player, also in Play: the law in Maine and others want it clear when a player is no person |
 | Change look | lobby | main.js:1301 | keep |
 | Remove <name> (aria) | lobby | main.js:1301 | keep |
 | Color 1..6 (aria), hat names (Party hat, Antenna, Cap, Bow, Hair tuft, Glasses, Crown, Top hat, Propeller, Chef hat, Viking horns, Halo), Win 3 (locked hat) | picker | main.js:1322,1326, base.js:31 | keep |

@@ -41,7 +41,7 @@ Unless a step says otherwise, do it on **build 21**.
 ## A rated duel
 
 6. Look at the home screen. Expect: three ranges, 1 to 100, 1 to 10,000 and 1 to 100,000. Pick 1 to 100 and tap **Play**.
-7. Expect: "Finding a match", then a game within about 12 seconds. The menu music stops. If nobody else is waiting, a computer player takes the seat and is not labelled.
+7. Expect: "Finding a match", then a game within about 12 seconds. The menu music stops. If nobody else is waiting, a computer player takes the seat. Its name carries the mark BOT in the list and on its card.
 8. Pick your number with the slider. Expect: the number follows your thumb with light ticks. The phone keyboard never opens. The minus, plus and RANDOM buttons work too.
 9. Tap **Lock it in**. Expect: a lock sound and a small buzz. When both players are ready, a wheel spins to pick who goes first.
 10. On your turn tap **HIGHER** or **LOWER**, move the slider, tap **Ask**. Expect: a Yes or Nope bubble, and the bar shows fewer numbers left.
@@ -67,7 +67,7 @@ A new test build should be made with "demo ads" ticked. Then every ad is a test 
 
 ## About and languages
 
-23. On the home screen tap **i**. Expect: "Open seats in Play are filled by bots.", sound credits, a language menu, links to Privacy, Terms and Support, and **Close**. There is nothing to buy anywhere in the game. A "Privacy choices" button appears only in builds with ads, and only where Google requires it.
+23. On the home screen tap **i**. Expect: "If nobody is free, you play a bot. If someone leaves, a bot finishes their game.", sound credits, a language menu, links to Privacy, Terms and Support, and **Close**. There is nothing to buy anywhere in the game. A "Privacy choices" button appears only in builds with ads, and only where Google requires it.
 24. Open Privacy, Terms and Support. Expect: each page opens, and "Back to the game" brings you back.
 25. Change the language to العربية (Arabic). Expect: the whole game turns right to left. Play one turn. Then try one more language, and set it back to Automatic.
 

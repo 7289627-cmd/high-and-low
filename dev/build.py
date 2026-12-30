@@ -41,6 +41,7 @@ if len(sys.argv)>1 and sys.argv[1]=='web':
     import re as _re
     _h=_re.match(r'^https://([a-z0-9-]+\.supabase\.co)$',cfg.get('url',''))
     CONNECT=("https://"+_h.group(1)+" wss://"+_h.group(1)) if _h else 'https://*.supabase.co wss://*.supabase.co'  # only this game's own project, so injected code cannot send data to another one
+    CONNECT+=' '+'/'.join(SITE.split('/')[:3])  # the app reads banned.json from the website
     head=('<!doctype html><html lang="en"><head>'
     '<meta charset="utf-8">'
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">'

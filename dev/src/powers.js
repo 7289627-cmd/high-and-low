@@ -227,7 +227,7 @@ function pwSheetHTML(){
 }
 function pwPeekHTML(){
   const others=G.players.filter(p=>p.a&&p.pid!==PID);
-  return `<div class="sheet pw-sheet"><h2>${uiHTML("Peek at who?")}</h2><div class="pw-targets">${others.map(p=>`<button class="pw-tg" data-pwtg="${esc(p.pid)}"><span class="mini">${charSVG(pv(p),'idle')}</span><b>${esc(p.name)}</b></button>`).join('')}</div><div class="btn-row"><button class="btn" id="pwBack">${uiHTML("Back")}</button><button class="btn" id="pwClose">${uiHTML("Close")}</button></div></div>`;
+  return `<div class="sheet pw-sheet"><h2>${uiHTML("Peek at who?")}</h2><div class="pw-targets">${others.map(p=>`<button class="pw-tg" data-pwtg="${esc(p.pid)}"><span class="mini">${charSVG(pv(p),'idle')}</span><b>${esc(p.name)}</b>${botTag(p)}</button>`).join('')}</div><div class="btn-row"><button class="btn" id="pwBack">${uiHTML("Back")}</button><button class="btn" id="pwClose">${uiHTML("Close")}</button></div></div>`;
 }
 function pwShow(html){
   openOv(html,e=>{if(e.target===document.getElementById('ov'))pwClose()});

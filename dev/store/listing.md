@@ -2,9 +2,7 @@
 
 The Google text was checked against the Android release build on December 29, 2026. Every claim below was read in the game's code. That build has twelve knockouts, twenty hats and ads. The iPhone text is older and says nothing about ads: see `ios-metadata.py` before the next iPhone build.
 
-## Only you can answer these
-
-1. **Should the text say that computer players in Play are not labelled?** It does today. You approved hiding them inside the game. Saying it here is the safer choice with reviewers.
+The text below belongs to version 1.0.12, which marks every computer player BOT. Put it in Play Console together with that version, not before: up to 1.0.11 they were not marked.
 
 Settled by the release order of December 29, 2026: this text and the five pictures replace what was saved in Play Console on Nov 16. That text told players they could pay to remove ads and could run out of hearts, and the first picture said "Wrong guesses hurt". None of it is true.
 
@@ -48,7 +46,7 @@ RATED DUELS
 
 Tap Play for a one-on-one match. A win on a bigger range is worth more rating. Climb from Rookie to Mastermind.
 
-If nobody else is waiting, a computer player takes the empty seat. Those matches count for your rating too, and the game doesn't mark which opponents are computer players.
+If nobody else is waiting, a computer player takes the empty seat. It's marked BOT before and during the match, and those matches count for your rating too.
 
 DRESS YOUR BEAN
 
@@ -59,8 +57,8 @@ GOOD TO KNOW
 • You need an internet connection.
 • There's no account and no sign-in. Type a nickname and play.
 • The people you play with can see your nickname, so don't use your real name.
-• There's no text chat, just six quick reactions. You can block or report anyone you play with.
-• The game is free and shows some ads between rated duels. There's nothing to buy.
+• There's no text chat, just six quick reactions. You can block or report any person you play with.
+• The game is free and shows some ads between rated duels. The ads are rated for everyone and not personalized. There's nothing to buy.
 • Play in English, Spanish, French, Portuguese, Indonesian, Japanese, Korean, Hindi, Arabic, or Simplified or Traditional Chinese.
 ```
 
@@ -116,7 +114,7 @@ Do not show a made-up player count, a leaderboard or a "#1" claim, and do not re
 | Two to six players | `lobbyHTML` and `hostTick` in `dev/src/main.js` |
 | Guess at ten numbers or fewer; a wrong guess only crosses it out | `zone` and `resolve` in `main.js` |
 | Code, QR code, invite link that opens the website | `lobbyHTML`, `qrHTML`, `inviteURL` in `main.js` |
-| Bots you add are marked BOT; empty seats in Play are filled unmarked | `lobbyHTML`, `addFillBot`, `pubTick` in `main.js` |
+| Every computer player is marked BOT, and the "Finding a match" screen says a bot steps in when nobody is free | `botTag`, `findingHTML`, `lobbyHTML`, `addFillBot` in `main.js` |
 | Twelve knockouts, each with its own animation and sounds | `DEATHS`, `SCENES`, `DEATH_SFX` in `base.js`, three in `later/winter.js` |
 | Rating, ranks, bigger ranges pay more; friends rooms unrated | `RANKS`, `MODES`, `eloApply` in `rating.js` |
 | Six colors, twenty hats, fourteen unlocked by wins | `COLORS`, `HAT_NAMES` in `base.js`, `HAT_NEED` in `main.js` |

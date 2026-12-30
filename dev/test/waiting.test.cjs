@@ -586,6 +586,41 @@ test('friends rooms: a blocked player gets no seat, and a blocked host is said s
   assert.ok(await until(host, `view==='home'&&document.getElementById('app').textContent.includes('You blocked the host')`, 20), 'no message');
 });
 
+test('a report says Reported only when it has arrived, and carries no number of the person who reports', async t => {
+  const open = world(t), a = await open('Ann'), b = await open('Rude'), sent = [];
+  await duel(b, a);
+  let up = false;
+  a.eval(`HL_CONFIG={url:'https://db.test',key:'k'}`);
+  a.fetch = async (u, o) => { if (o && o.body) sent.push(JSON.parse(o.body)); if (!up) throw new Error('offline'); return { ok: true }; };
+  const send = () => a.document.getElementById('rpSend');
+  click(a, 'repBtn'); click(a, 'rpSend'); await settle();
+  assert.ok(send() && !send().disabled, 'no second try after a report that failed');
+  assert.equal(send().textContent, 'Try again');
+  up = true; click(a, 'rpSend'); await settle();
+  assert.equal(send(), null);
+  assert.match(a.document.getElementById('ov').textContent, /Reported/);
+  assert.equal(sent.length, 2);
+  assert.deepEqual([sent[1].ev, sent[1].props.nm, sent[1].props.p], ['report', 'Rude', b.eval('PID')]);
+  assert.notEqual(sent[1].sid, a.eval('trackId()'));
+});
+
+test('a host on the removed list: the guest reads that the host left', async t => {
+  const open = world(t), host = await open('Ann'), guest = await open('Rude');
+  host.eval(`banList=['${guest.eval('PID')}']`);
+  guest.eval(`startOnline(true,'WXYZ')`); await sleep(1); host.eval(`startOnline(false,'WXYZ')`);
+  assert.ok(await until(host, `view==='home'&&document.getElementById('app').textContent.includes('The host left')`, 20), 'no message');
+});
+
+test('a player who turns out to be under 13 gets a ready-made name, also in the room they are in', async t => {
+  const open = world(t), host = await open('Host'), kid = await open('Tommy');
+  host.eval(`startOnline(true,'ABCD')`); kid.eval(`startOnline(false,'ABCD')`);
+  assert.ok(await until(host, `G.players.some(p=>p.name==='Tommy')`, 20));
+  kid.eval('hlChild()'); await sleep(3);
+  assert.equal(host.eval(`G.players.some(p=>p.name==='Tommy')`), false, 'the typed name is still shown');
+  assert.ok(kid.eval('FILL_NAMES.includes(NAME)'));
+  assert.equal(host.eval('G.players[1].name'), kid.eval('NAME'));
+});
+
 test('names hidden by the first report button stay hidden', async t => {
   const open = world(t), a = await open('Ann', { 'hl-rep': '["rude"]', 'hl-name': '"Ann"', 'hl-wins': '7' }), b = await open('Rude');
   await duel(b, a);
@@ -603,4 +638,51 @@ test('with several others the flag asks who, and only that player is blocked', a
   assert.deepEqual([...host.eval('G.players.map(p=>p.name)')], ['Host', 'Nice', 'Bean']);
   await sleep(5);
   assert.equal(third.eval('G.players[2].name'), 'Rude', 'the block reached the other phones');
+});
+
+test('a computer player is marked BOT in every place, and has no flag', async t => {
+  const a = await world(t)('Ann');
+  play(a);
+  assert.ok(await until(a, `G&&G.phase==='secrets'`, 60), 'no game');
+  assert.equal(a.eval('G.players.filter(p=>p.bot).length'), 1);
+  const row = () => { const n = a.eval('G.players.find(p=>p.bot).name'); return [...a.document.querySelectorAll('.who,.nm')].find(e => e.textContent.includes(n)); };
+  assert.match(row().textContent, /BOT/, 'not marked while picking a number');
+  assert.equal(a.document.getElementById('flagBtn'), null, 'a flag for a computer player');
+  assert.ok(await until(a, `{const l=document.getElementById('lockBtn');if(l&&!l.disabled)l.click()};G.phase==='play'`, 60), 'no play');
+  // Your own turn shows only the numbers. The rival's card is there while the rival asks.
+  a.eval('G.turn=G.players.findIndex(p=>p.bot);render()');
+  assert.ok(row(), 'the rival has no card');
+  assert.match(row().textContent, /BOT/, 'not marked in the duel');
+});
+
+test('a player on the removed list is not met in Play and gets no seat with friends', async t => {
+  const open = world(t), a = await open('Ann'), b = await open('Rude');
+  a.eval(`banList=['${b.eval('PID')}']`);
+  for (let i = 0; i < 4; i++) assert.equal(await meet(...(i % 2 ? [a, b] : [b, a]), i * 0.5), false, `met, try ${i}`);
+  await a.eval('leaveGame()'); await b.eval('leaveGame()'); await settle();
+  a.eval(`startOnline(true,'ABCD')`); b.eval(`startOnline(false,'ABCD')`);
+  await sleep(12);
+  assert.equal(a.eval('G.players.length'), 1, 'seated');
+});
+
+test('the removed list is read once, and a missing or broken one removes nobody', async t => {
+  const a = await world(t)('Ann'), asked = [];
+  let body = '["pabc","__proto__",7]';
+  a.HL_SITE = 'https://site.test/';
+  a.fetch = async u => { asked.push(u); return { ok: true, json: async () => JSON.parse(body) }; };
+  a.eval('banLoad();banLoad()'); await settle();
+  assert.deepEqual(asked, ['https://site.test/banned.json']);
+  assert.deepEqual([...a.eval('banList')], ['pabc']);
+  body = 'oops'; a.eval('banAsked=false;banList=[];banLoad()'); await settle();
+  assert.equal(a.eval('banList.length'), 0);
+  assert.equal(a.eval('banAsked'), false, 'the next game may ask again');
+});
+
+test('a known child gets a ready-made name and cannot type one', async t => {
+  const a = await world(t)('Marie');
+  a.eval('window.HL_CHILD=true;hlChild()');
+  assert.ok(a.eval('FILL_NAMES.includes(NAME)'), a.eval('NAME'));
+  assert.equal(a.document.getElementById('nameIn').readOnly, true);
+  const n = a.eval('NAME'); a.eval('hlChild()');
+  assert.equal(a.eval('NAME'), n, 'the name changed at the next start');
 });

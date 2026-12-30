@@ -11,10 +11,10 @@ const source = fs.readFileSync(sourcePath, 'utf8');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function boot({ check, platform = 'android', plugins = {} } = {}) {
-  const calls = [];
+  const calls = [], options = [];
   const AdMob = {
     requestConsentInfo: async () => { calls.push('consent'); return { canRequestAds: true }; },
-    initialize: async () => calls.push('init'),
+    initialize: async o => { calls.push('init'); options.push(o); },
     prepareInterstitial: async () => calls.push('inter'),
     prepareRewardVideoAd: async o => { calls.push('rewarded ' + o.adId); },
     addListener: async () => ({ remove() {} }),
@@ -24,7 +24,7 @@ async function boot({ check, platform = 'android', plugins = {} } = {}) {
   const window = { HL_NATIVE_CONFIG: { ADS_ENABLED: true, TEST_MODE: true, AGE_TIMEOUT_MS: 60 }, Capacitor: { getPlatform: () => platform, Plugins }, addEventListener() {} };
   const document = { readyState: 'complete', addEventListener() {}, querySelector: () => null };
   vm.runInNewContext(source, { window, document, navigator: {}, setTimeout, clearTimeout, Promise, Date, require: createRequire(sourcePath) });
-  return { window, calls, native: window.HLNative };
+  return { window, calls, options, native: window.HLNative };
 }
 
 test('ads and statistics wait for the answer, then run as usual', async () => {
@@ -40,7 +40,25 @@ test('ads and statistics wait for the answer, then run as usual', async () => {
   assert.deepEqual(calls.slice(0, 3), ['consent', 'init', 'inter']);
 });
 
-test('under 13, or age not settled where the law asks: no ads, no statistics', async () => {
+test('every ad request is marked as child-directed and rated for everyone', async () => {
+  const { options } = await boot({ check: async () => ({ quiet: false, child: false }) });
+  await sleep(30);
+  assert.deepEqual({ ...options[0] }, { maxAdContentRating: 'General', tagForChildDirectedTreatment: true });
+});
+
+test('under 13: the game is told once and gives a ready-made name', async () => {
+  let told = 0;
+  const { window } = await boot({ check: async () => { await sleep(20); return { quiet: true, child: true }; } });
+  window.hlChild = () => { told++; };
+  await sleep(40);
+  assert.equal(window.HL_CHILD, true);
+  assert.equal(told, 1);
+  const teen = await boot({ check: async () => ({ quiet: true, child: false }) });
+  await sleep(20);
+  assert.equal(teen.window.HL_CHILD, undefined);
+});
+
+test('not known to be an adult where the law asks: no ads, no statistics', async () => {
   const { window, calls, native } = await boot({ check: async () => ({ quiet: true }) });
   await sleep(40);
   assert.equal(window.HL_NO_TRACK, true);
@@ -51,8 +69,25 @@ test('under 13, or age not settled where the law asks: no ads, no statistics', a
   assert.deepEqual(calls, []);
 });
 
-test('no answer, a failure, an iPhone or an older build: the game goes on as before', async () => {
-  for (const o of [{ check: () => new Promise(() => {}) }, { check: async () => { throw new Error('no Play Store'); } }, { check: async () => ({ quiet: true }), platform: 'ios' }, {}]) {
+test('no answer in time: play goes on without ads and statistics', async () => {
+  const { window, calls, native } = await boot({ check: () => new Promise(() => {}) });
+  await sleep(120);
+  assert.equal(window.HL_NO_TRACK, true);
+  assert.ok(!window.HL_AGE_CHECK);
+  assert.deepEqual(calls, []);
+  assert.equal(await native.showInterstitial(), false);
+});
+
+test('a failure: no ads and no statistics, and the game goes on', async () => {
+  const { window, native } = await boot({ check: async () => { throw new Error('no Play Store'); } });
+  await sleep(120);
+  assert.equal(window.HL_NO_TRACK, true);
+  assert.ok(!window.HL_AGE_CHECK);
+  assert.equal(await native.showInterstitial(), false);
+});
+
+test('an iPhone or an older build: the game goes on as before', async () => {
+  for (const o of [{ check: async () => ({ quiet: true }), platform: 'ios' }, {}]) {
     const { window, calls } = await boot(o);
     await sleep(120);
     assert.equal(window.HL_NO_TRACK, undefined);

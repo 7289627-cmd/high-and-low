@@ -71,7 +71,10 @@ test('the ad comes before the result, and the result comes after it', async t =>
   assert.equal(attempts.length, 0);
   finishGame(w);
   assert.equal(attempts.length, 0, 'the knockout scene plays first');
+  assert.ok(await until(() => w.document.body.style.pointerEvents === 'none'), 'taps must rest before an ad');
+  assert.equal(attempts.length, 0, 'the ad opened while taps still counted');
   assert.ok(await until(() => attempts.length === 1));
+  assert.equal(w.document.body.style.pointerEvents, '', 'taps must work again');
   assert.equal(attempts[0].resultOpen, false, 'never on top of the result and its buttons');
   assert.equal(attempts[0].current(), true);
   w.eval('update(); G.en++; update(); {const saved=G; G=null; update(); G=saved;} G.phase="play"; update(); G.phase="over"; update()');

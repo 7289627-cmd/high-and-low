@@ -19,7 +19,7 @@ function mocks(o={}){
     prepareInterstitial:rec('prepareInterstitial',o.prepareInterstitial||(()=>Promise.resolve({adUnitId:'x'}))),
     prepareRewardVideoAd:rec('prepareRewardVideoAd',()=>Promise.resolve({adUnitId:'x'})),
     showInterstitial:rec('showInterstitial',o.showInterstitial||(()=>{const p=Promise.resolve();setTimeout(()=>{log.push(['closed']);emit('interstitialAdDismissed')},o.adMs||25);return p})),
-    showRewardVideoAd:rec('showRewardVideoAd',()=>{setTimeout(()=>{if(o.reward){emit('onRewardedVideoAdReward',{amount:1,type:'x'})}log.push(['closed']);emit('onRewardedVideoAdDismissed')},25);return new Promise(()=>{})}),
+    showRewardVideoAd:rec('showRewardVideoAd',()=>{setTimeout(()=>{if(o.reward){emit('onRewardedVideoAdReward',{amount:1,type:'x'})}if(o.stays)return;log.push(['closed']);emit('onRewardedVideoAdDismissed')},25);return new Promise(()=>{})}),
     addListener:(e,f)=>{if(!L.has(e))L.set(e,[]);L.get(e).push(f);return Promise.resolve({remove:()=>{L.set(e,L.get(e).filter(x=>x!==f));log.push(['removed',e])}})}
   };
   const owned=[];
@@ -105,7 +105,8 @@ const count=(m,n)=>m.log.filter(x=>x[0]===n).length;
    ok(w.__a.filter(x=>x==='resume').length===1&&count(m,'removed')===2,'a hung show must release audio and its listeners once');w.close();}
   // 3) rewarded: only true when the reward event fired
   {const a=await boot({reward:true});ok((await a.w.HLNative.showRewarded())===true,'rewarded with reward should be true');
-   const b=await boot({reward:false});ok((await b.w.HLNative.showRewarded())===false,'rewarded closed early should be false');}
+   const b=await boot({reward:false});ok((await b.w.HLNative.showRewarded())===false,'rewarded closed early should be false');
+   const c=await boot({reward:true,stays:true,cfg:{SHOW_TIMEOUT_MS:150}});ok((await c.w.HLNative.showRewarded())===true,'a reward that was earned must count even when the ad stays open too long');}
   // 4) missing plugins never throw and resolve false
   for(const [name,o] of [['no Capacitor',{noCapacitor:true}],['empty Plugins',{emptyPlugins:true}],['drop AdMob',{drop:['AdMob']}],['drop Purchases',{drop:['Purchases']}]]){
     const {w}=await boot(o);const N=w.HLNative;let res;
@@ -200,9 +201,10 @@ const count=(m,n)=>m.log.filter(x=>x[0]===n).length;
     const P=(n,...m)=>({name:n,methods:m.map(x=>({name:x,rtype:'promise'})).concat([{name:'addListener',rtype:'callback'},{name:'removeListener',rtype:'promise'}])});
     const dom=new JSDOM('<!doctype html><body></body>',{runScripts:'dangerously',pretendToBeVisual:true,url:'https://localhost/',beforeParse(w){
       w.androidBridge={};w.HL_NO_TRACK=true;
-      w.Capacitor={PluginHeaders:[P('AdMob','requestConsentInfo','showConsentForm','initialize','prepareInterstitial','showInterstitial','prepareRewardVideoAd','showRewardVideoAd'),P('Haptics','impact','notification'),P('App'),P('StatusBar','setStyle'),P('Purchases','configure','getProducts','purchaseStoreProduct','getCustomerInfo','restorePurchases'),P('SplashScreen','hide')],
+      w.Capacitor={PluginHeaders:[P('AdMob','requestConsentInfo','showConsentForm','initialize','prepareInterstitial','showInterstitial','prepareRewardVideoAd','showRewardVideoAd'),P('Haptics','impact','notification'),P('App'),P('StatusBar','setStyle'),P('Purchases','configure','getProducts','purchaseStoreProduct','getCustomerInfo','restorePurchases'),P('SplashScreen','hide'),P('AgeSignals','check')],
         nativePromise(pl,me,o){calls.push(pl+'.'+me);
           if(me==='requestConsentInfo')return Promise.resolve({status:'NOT_REQUIRED',canRequestAds:true});
+          if(pl==='AgeSignals')return Promise.resolve({quiet:false,child:false});
           if(me==='showInterstitial'){setTimeout(()=>(cbs['interstitialAdDismissed']||[]).forEach(f=>f()),20);return Promise.resolve()}
           return Promise.resolve({});},
         nativeCallback(pl,me,o,cb){if(me==='addListener'){(cbs[o.eventName]=cbs[o.eventName]||[]).push(cb)}return Promise.resolve('id')}};

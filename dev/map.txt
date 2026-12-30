@@ -62,6 +62,9 @@ k_woosh   zips2/cc0lav/Micro Pack - Organic Wooshes/Classic Swish 3.wav
 k_whoop   zips2/cc0lav/bb - Slide Whistle (Aug 2021)/Quick Rise.wav
 k_sizzle  (freesound.org/s/436791) Sizzle  CC0, roboroo; middle looped to 1.5 s
 d_piano   (freesound.org/s/548430) Piano crash sound.m4a  CC0, Indian_gamer2005; from onset, 3.0 s
+d_ding    interface-sounds/addons/kenney_interface_sounds/confirmation_003  CC0
+d_fuse    interface-sounds/addons/kenney_interface_sounds/scratch_003  CC0
+d_slam    kenney_impact-sounds impactPlate_heavy_001  CC0
 k_snow2   kenney_impact-sounds footstep_snow_002, footstep_grass_002, impactSoft_medium_000  (layers, tone, fades)
 k_snow3   kenney_impact-sounds footstep_snow_003, footstep_grass_003, impactSoft_medium_000  (layers, tone, fades)
 k_roll    kenney_impact-sounds footstep_snow_000-004, footstep_grass_000-003  (layers, tone, fades)

@@ -41,3 +41,12 @@
 .bignum.blank{opacity:.35}
 .askv .pad .key{height:clamp(40px,7.2vh,56px)}
 @media (max-height:680px){.askv.padon .say{min-height:0}.askv.padon .speech.big .numslot{flex-basis:auto;font-size:1em}.askv.padon .pad .key{height:38px;font-size:22px}.askv.padon .pad{gap:6px}}
+/* A computer player must be plain to see (rules check, December 2026). The name gives way first, never this mark. */
+.tag.bt,.cast:not(.duel) .nm .tag.bt{font-size:13px;line-height:1.35;letter-spacing:.04em;padding:0 6px}
+.award .aw-who{display:flex;align-items:center;gap:6px;min-width:0}
+.award .aw-who .tag.bt{overflow:visible;padding:0 6px;margin:0}
+.ped-base .tag.bt{display:inline-block;margin-top:4px}
+.pw-targets{grid-template-columns:minmax(0,1fr)}
+/* Said out loud while a match is being found: nobody free means a computer player. */
+.waitv .finding,.waitv .botnote{text-align:center}
+.waitv .botnote{max-width:32ch}

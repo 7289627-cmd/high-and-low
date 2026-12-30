@@ -118,7 +118,7 @@ function advertiser(codes,max){
     let resolveAd,oldResult;A.HL_TEST_AD_WAIT=800;A.localStorage.setItem('hl-ad','{"n":9,"since":9}');A.localStorage.setItem('hl-wins','500');
     A.HLNative={showInterstitial:current=>{oldResult=current;return new Promise(r=>{resolveAd=r})}};
     A.eval("startSolo();hostStart();G.players=[byPid(PID),G.players.find(p=>p.pid!==PID)];G.turn=0;G.pub=1;G.phase='play';G.stage='show';update();G.players.slice(1).forEach(p=>{p.a=0});advance(G.seq);update()");
-    await wait(1200);
+    await wait(1900); // the knockout, then taps rest (AD_REST)
     ok(typeof resolveAd==='function','(5) no automatic ad opportunity after a finished game');
     ok(!A.$('#againBtn'),'(5) the result is there before the ad');await wait(900);
     ok(A.$('#againBtn'),'(5) a hung ad blocked results');ok(!oldResult(),'(5) an ad may still come on top of the result');

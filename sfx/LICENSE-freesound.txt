@@ -1,0 +1,16 @@
+Eleven short sounds in this folder come from nine recordings on freesound.org.
+Each one is Creative Commons Zero (CC0): free to use, also in paid apps, no credit needed.
+https://creativecommons.org/publicdomain/zero/1.0/
+Licence read on each sound's own page on December 25, 2026.
+
+key.mp3               Keyboard_Tactile_9, by StavSounds         https://freesound.org/s/766640/
+del.mp3               Spacebar SFX 2, by NotSpideeyDev          https://freesound.org/s/734201/
+pick.mp3              Mouse Click, by planet_jvk                https://freesound.org/s/825193/
+land.mp3              Classic Click, by adh.dreaming            https://freesound.org/s/671105/
+send.mp3              A Very Clear Pop Sound, by 9voltfan       https://freesound.org/s/784918/
+tick.mp3              Click / Tick, by Squirrel_404             https://freesound.org/s/683048/
+lock.mp3              Electric_Switch_Hit_04, by BlondPanda     https://freesound.org/s/778443/
+nope.mp3, error.mp3   SingleKnock_Wood, by NoisyRedFox          https://freesound.org/s/742356/
+join.mp3, leave.mp3   bubble pop 6, by nomentero                https://freesound.org/s/744144/
+
+The sources of all other sounds are listed in dev/map.txt.
